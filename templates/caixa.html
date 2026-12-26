@@ -1,0 +1,2051 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Caixa — Cardápio Digital</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0d0d0d">
+<link rel="apple-touch-icon" href="/static/icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<style>
+  :root{
+    --bg:#0d0d0d; --panel:#171717; --card:#1e1e1e; --card2:#242424;
+    --gold:#d4af37; --gold2:#f5d76e; --text:#f5f1e6; --muted:#b8b2a4;
+    --line:#3a3527; --red:#e74c3c; --green:#2ecc71; --orange:#f39c12; --blue:#4aa3df;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif;background:var(--bg);color:var(--text)}
+  button{font:inherit}
+  /* ---------- topo do PDV (fixo, funciona no celular e no PC) ---------- */
+  header{position:sticky;top:0;z-index:20;background:rgba(13,13,13,.97);
+    border-bottom:2px solid var(--gold);padding:10px 14px}
+  .topo{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;max-width:1440px;margin:auto}
+  .marca{display:flex;align-items:center;gap:10px;min-width:0}
+  .marca .logo{font-size:30px;line-height:1}
+  h1{margin:0;font-size:20px;color:var(--gold2);white-space:nowrap}
+  .sub{color:var(--muted);font-size:12px;margin-top:2px}
+  .relogio{text-align:right;color:var(--muted);font-size:13px}
+  .relogio strong{display:block;color:var(--text);font-size:18px}
+  .btn-push{flex:none;background:#2a2a2a;color:var(--gold2);
+    border:1px solid var(--line);border-radius:999px;padding:8px 14px;
+    min-height:44px;cursor:pointer;font-size:14px;font-weight:700}
+  .btn-push.ativo{border-color:var(--green);color:#7ee2a3}
+  .btn-push:disabled{opacity:.55;cursor:default}
+  .online{color:var(--green);font-weight:700}
+  nav.tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;max-width:1440px;margin:10px auto 2px}
+  nav.tabs a{text-decoration:none}
+  .tab{width:100%;min-height:48px;background:var(--card2);color:var(--text);
+    border:1px solid var(--line);border-radius:10px;padding:10px 6px;cursor:pointer;
+    font-size:15px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:6px}
+  .tab.ativo{background:var(--gold);color:#141005;border-color:var(--gold);font-weight:800}
+  #avisoDemo{display:none;background:#5a4300;color:#ffe9a8;padding:12px 16px;font-weight:600;line-height:1.45}
+  main{padding:14px;max-width:1440px;margin:auto}
+  #msg{min-height:22px;color:var(--gold2);font-weight:700;margin:4px 2px 10px}
+  h2{color:var(--gold2);margin:8px 0 12px;font-size:19px}
+  .muted{color:var(--muted);font-size:14px;line-height:1.5}
+  /* ---------- resumo rápido ---------- */
+  .resumo{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+  .kpi{background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--gold);
+    border-radius:12px;padding:12px;min-width:0}
+  .kpi .num{font-size:30px;font-weight:900;line-height:1.1;color:var(--gold2)}
+  .kpi .rotulo{color:var(--muted);font-size:13px;font-weight:600;margin-top:2px}
+  .kpi.novo{border-top-color:var(--gold)} .kpi.preparando{border-top-color:var(--orange)}
+  .kpi.pronto{border-top-color:var(--green)} .kpi.total{border-top-color:var(--blue)}
+  .kpi.total .num{font-size:23px;padding-top:5px;white-space:nowrap}
+  /* ---------- quadro de pedidos por status ---------- */
+  .quadro{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:start}
+  .coluna{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;min-width:0}
+  .coluna>h3{margin:2px 2px 12px;font-size:16px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .coluna .contagem{background:var(--gold);color:#141005;font-weight:900;border-radius:999px;
+    min-width:30px;height:30px;display:inline-flex;align-items:center;justify-content:center;padding:0 8px}
+  .coluna.finalizados{grid-column:1/-1}
+  .lista-coluna{display:grid;gap:12px}
+  .coluna.finalizados .lista-coluna{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+  .vazio{color:var(--muted);border:1px dashed var(--line);border-radius:10px;padding:16px;text-align:center}
+  /* ---------- card do pedido ---------- */
+  .pedido{background:var(--card);border:1px solid #454033;border-radius:14px;padding:14px;min-width:0}
+  .pedido.novo{border:2px solid var(--gold);box-shadow:0 0 16px rgba(212,175,55,.45)}
+  .pedido.cancelado{opacity:.5}
+  .pedido-topo{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+  .numero{font-size:26px;font-weight:900;color:var(--gold2);line-height:1}
+  .hora{color:var(--muted);font-size:13px}
+  .tags{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+  .tag{display:inline-flex;align-items:center;background:var(--gold);color:#141005;font-weight:800;
+    border-radius:999px;padding:4px 11px;font-size:13px}
+  .tag.status{background:#2c2c2c;color:var(--gold2);border:1px solid var(--gold)}
+  .tag.tipo{background:#2c2c2c;color:var(--text);border:1px solid var(--line)}
+  .cliente{font-weight:700;margin:6px 0;overflow-wrap:anywhere}
+  .endereco{color:var(--muted);font-size:14px;line-height:1.5;margin:6px 0;overflow-wrap:anywhere}
+  ul.itens{margin:10px 0;padding:10px 0 2px 20px;border-top:1px solid var(--line);line-height:1.55}
+  ul.itens li{margin-bottom:7px;overflow-wrap:anywhere}
+  .rodape-pedido{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;justify-content:space-between;
+    border-top:1px solid var(--line);padding-top:10px}
+  .total{font-size:24px;font-weight:900;color:var(--gold2);white-space:nowrap}
+  .pagamento{color:var(--muted);font-size:14px}
+  .entregador-box{margin-top:10px;background:#191510;border:1px dashed var(--gold);
+    border-radius:10px;padding:10px 12px;font-size:14px;line-height:1.55;overflow-wrap:anywhere}
+  /* botões de ação: grade, nunca sobrepostos, alvo bom para o dedo */
+  .acoes{display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:12px}
+  .acoes .btn{min-height:52px;border-radius:10px;padding:12px 14px;cursor:pointer;
+    font-size:16px;font-weight:800;border:1px solid var(--gold);
+    background:#2a2a2a;color:var(--text);white-space:normal}
+  .acoes .btn.gold{background:var(--gold);color:#141005}
+  .acoes .btn.danger{background:transparent;border-color:var(--red);color:#ff9a8a;font-weight:700}
+  .acoes .btn:active{transform:scale(.98)}
+  .acoes .btn:disabled{opacity:.5}
+  /* ---------- estoque ---------- */
+  form.caixa-form{background:var(--panel);border:1px solid var(--line);border-radius:14px;
+    padding:14px;display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:16px}
+  input,select{background:#111;color:var(--text);border:1px solid #555;border-radius:9px;
+    padding:12px;font-size:16px;width:100%;min-width:0}
+  .btn{background:#2a2a2a;color:var(--text);border:1px solid var(--gold);border-radius:9px;
+    padding:11px 14px;cursor:pointer;font-size:15px;min-height:48px}
+  .btn.gold{background:var(--gold);color:#141005;font-weight:800}
+  .tabela-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:14px}
+  table{width:100%;border-collapse:collapse;background:var(--panel);min-width:640px}
+  th,td{border-bottom:1px solid #2e2e2e;padding:11px;text-align:left;vertical-align:middle}
+  th{color:var(--gold2);background:#1b1b1b}
+  tr.baixo td{background:rgba(231,76,60,.14)}
+  .alerta{color:#ff9a8a;font-weight:700}
+  .ajustes{display:grid;grid-template-columns:repeat(3,auto);gap:6px;justify-content:start}
+  .ajustes .btn{min-height:44px;padding:9px 11px;font-size:14px}
+  .estoque-resumo{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+  .produto-foto{width:64px;height:64px;border-radius:10px;object-fit:cover;
+    border:1px solid var(--gold);background:#2a2a2a;vertical-align:middle}
+  .foto-campo{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+  .foto-campo img{width:84px;height:84px;border-radius:12px;object-fit:cover;
+    border:2px solid var(--gold);background:#2a2a2a}
+  .calc-box{background:#171207;border:1px dashed var(--gold);border-radius:12px;
+    padding:12px 14px;line-height:1.7;font-size:15px}
+  .calc-box b{color:var(--gold2)}
+  .lucro-pos{color:#9fe8bb;font-weight:800}
+  .lucro-neg{color:#ff9a8a;font-weight:800}
+  label.campo{display:block;font-size:13px;color:var(--muted);font-weight:700}
+  label.campo input,label.campo select,label.campo textarea{margin-top:4px}
+  textarea{background:#111;color:var(--text);border:1px solid #555;border-radius:9px;
+    padding:12px;font-size:16px;width:100%;min-width:0;font-family:inherit}
+  .chave-ativo{display:inline-flex;gap:8px;align-items:center;font-weight:700;cursor:pointer}
+  .chave-ativo input{width:22px;height:22px;accent-color:var(--gold)}
+  @media (max-width:700px){.estoque-resumo{grid-template-columns:1fr}}
+  /* ---------- celular: empilha limpo, botão grande, nada por cima ---------- */
+  /* ---------- impressão das notinhas / fila ---------- */
+.loja-painel{background:var(--panel);border:2px solid var(--green);border-radius:14px;padding:14px;margin-bottom:14px}
+  .loja-painel.fechada{border-color:var(--red)}
+  .loja-topo{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+  .loja-topo h2{margin:0;font-size:19px}
+  .loja-estado{font-weight:900;border-radius:999px;padding:6px 16px;font-size:16px;background:rgba(46,204,113,.18);color:#7ee2a3;border:1px solid var(--green)}
+  .loja-painel.fechada .loja-estado{background:rgba(231,76,60,.18);color:#ff9a8a;border-color:var(--red)}
+  .loja-controles{display:grid;grid-template-columns:auto 1fr 1fr auto;gap:10px;align-items:end;margin-top:12px}
+  .loja-controles .btn{min-height:56px;font-size:16px;font-weight:800}
+  .btn.fechar-loja{background:var(--red);color:#fff;border-color:var(--red)}
+  .btn.abrir-loja{background:var(--green);color:#06280f;border-color:var(--green)}
+  @media (max-width:760px){.loja-controles{grid-template-columns:1fr}.loja-controles .btn{width:100%}}
+  .cliente a{color:#7ee2a3}
+  .impressao-painel{background:var(--panel);border:1px solid var(--gold);border-radius:14px;
+    padding:14px;margin-bottom:14px}
+  .impressao-topo{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+  .impressao-topo h2{margin:0;font-size:18px}
+  .fila-contador{background:var(--gold);color:#141005;font-weight:900;border-radius:999px;
+    padding:4px 14px;font-size:15px}
+  .impressao-controles{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+  .chave{display:inline-flex;gap:8px;align-items:center;background:var(--card2);
+    border:1px solid var(--line);border-radius:999px;padding:10px 14px;cursor:pointer;font-weight:700}
+  .chave input{width:22px;height:22px;accent-color:var(--gold)}
+  .impressao-controles select{width:auto}
+  .impressao-controles .btn{min-height:52px}
+  .fila-lista{display:grid;gap:8px;margin-top:12px}
+  .fila-item{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;
+    background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+  .entregador-foto{width:44px;height:44px;border-radius:50%;object-fit:cover;
+    border:2px solid var(--gold);vertical-align:middle;margin-right:8px;background:#2a2a2a}
+  .tag.impressao-pendente{background:#5a4300;color:#ffe9a8;border:1px solid var(--gold)}
+  .tag.mp-aguardando{background:#5a4300;color:#ffe9a8;border:1px solid var(--gold)}
+  .tag.mp-aprovado{background:#12351f;color:#9fe8bb;border:1px solid var(--green)}
+  .tag.mp-recusado{background:rgba(231,76,60,.16);color:#ff9a8a;border:1px solid var(--red)}
+  .mp-metodos{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+  .mp-status{font-weight:800}
+  .mp-aviso{background:#171207;border:1px dashed var(--gold);border-radius:12px;padding:12px 14px;line-height:1.6;font-size:14px}
+  .tag.impressao-ok{background:#12351f;color:#9fe8bb;border:1px solid var(--green)}
+  #areaImpressao{display:none}
+  @media (max-width:900px){
+    .quadro{grid-template-columns:1fr}
+    .coluna.finalizados .lista-coluna{grid-template-columns:1fr}
+    .resumo{grid-template-columns:repeat(2,1fr)}
+  }
+  @media (max-width:560px){
+    main{padding:10px}
+    header{padding:10px}
+    h1{font-size:18px}
+    .relogio strong{font-size:16px}
+    nav.tabs{grid-template-columns:repeat(2,1fr)}
+    .tab{min-height:52px;font-size:16px}
+    .kpi{padding:10px}
+    .kpi .num{font-size:26px}
+    .acoes{grid-template-columns:1fr}
+    .acoes .btn{width:100%;min-height:56px;font-size:17px}
+    form.caixa-form{grid-template-columns:1fr}
+    form.caixa-form .btn{width:100%;min-height:52px}
+    .ajustes{grid-template-columns:1fr}
+    .ajustes .btn{width:100%}
+    .impressao-controles{flex-direction:column;align-items:stretch}
+    .impressao-controles .btn,.impressao-controles select{width:100%}
+    .chave{justify-content:center;min-height:52px}
+    .fila-item{flex-direction:column;align-items:stretch}
+    .fila-item .btn{width:100%}
+  }
+  /* ---------- notinha térmica: só aparece no papel ---------- */
+  @media print{
+    body>*{display:none !important}
+    #areaImpressao{display:block !important;color:#000;background:#fff;
+      font-family:"Courier New",monospace;font-size:13px;line-height:1.45}
+    #areaImpressao .notinha{width:76mm;margin:0 auto;padding:2mm 1mm;
+      page-break-after:always}
+    #areaImpressao.largura-58 .notinha{width:54mm;font-size:11.5px}
+    #areaImpressao .notinha:last-child{page-break-after:auto}
+    #areaImpressao h2{color:#000;text-align:center;margin:0 0 2mm;font-size:17px}
+    #areaImpressao .num{font-size:30px;font-weight:900;text-align:center;line-height:1.15}
+    #areaImpressao .centro{text-align:center}
+    #areaImpressao hr{border:0;border-top:1px dashed #000;margin:2mm 0}
+    #areaImpressao .linha{display:flex;justify-content:space-between;gap:4mm}
+    #areaImpressao .total{font-size:19px;font-weight:900}
+    #areaImpressao .codigo{font-size:24px;font-weight:900;text-align:center;letter-spacing:4px}
+    @page{margin:0}
+  }
+
+  /* ---------- alinhamento desktop: grade única, campos e botões na mesma linha ---------- */
+  :root{--campo-altura:52px;--raio:12px}
+  input,select,textarea{height:var(--campo-altura);line-height:1.25}
+  textarea{resize:vertical}
+  input[type=file]{padding:11px 12px}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;text-align:center;line-height:1.2}
+  label.campo{display:grid;grid-template-rows:minmax(34px,auto) var(--campo-altura);align-content:start;gap:0}
+  label.campo input,label.campo select,label.campo textarea{margin-top:0;height:100%}
+  label.campo .muted{grid-row:3;margin-top:6px}
+  .kpi{display:flex;flex-direction:column;justify-content:flex-start;height:100%}
+  .kpi .num{min-height:38px;display:flex;align-items:center}
+  .kpi.total .num{font-size:26px;padding-top:0}
+  .estoque-resumo .kpi .num{font-size:26px}
+  .pedido{display:flex;flex-direction:column;height:100%}
+  .pedido .acoes{margin-top:auto;padding-top:12px;grid-template-columns:1fr 1fr}
+  .pedido .acoes .btn{width:100%;height:100%}
+  .pedido .acoes .btn.danger{grid-column:1/-1;min-height:48px}
+  .produto-celula{display:flex;align-items:center;gap:12px;min-width:0}
+  .produto-celula .produto-info{min-width:0;overflow-wrap:anywhere}
+  td.num,th.num{text-align:right;white-space:nowrap}
+  td.centro,th.centro{text-align:center}
+  .ajustes{grid-template-columns:1fr 1fr;min-width:230px}
+  .ajustes .btn{width:100%;height:100%}
+  .ajustes .btn:last-child{grid-column:1/-1}
+  @media (min-width:761px){
+    header{padding:12px 20px}
+    main{padding:20px}
+    #avisoDemo{padding:12px max(20px,calc((100vw - 1440px)/2 + 20px))}
+    nav.tabs a{display:flex}
+    nav.tabs .tab{height:100%}
+    .resumo,.estoque-resumo{gap:14px}
+    form.caixa-form{grid-template-columns:repeat(12,minmax(0,1fr));gap:16px;padding:20px;align-items:start}
+    form.caixa-form>.btn{height:var(--campo-altura);align-self:end;width:100%}
+    /* estoque: foto linha inteira; nome/categoria/descrição; valores em 4 colunas iguais */
+    #formProduto>*{grid-column:span 3}
+    #formProduto>.foto-campo{grid-column:1/-1;display:grid;grid-template-columns:96px minmax(0,1fr);align-items:center}
+    #formProduto>.foto-campo img{width:88px;height:88px}
+    #formProduto>label:nth-of-type(1){grid-column:span 5}
+    #formProduto>label:nth-of-type(2){grid-column:span 3}
+    #formProduto>label:nth-of-type(3){grid-column:span 4}
+    #formProduto>.chave-ativo{grid-column:span 4;min-height:var(--campo-altura);align-self:end}
+    #formProduto>.calc-box{grid-column:span 8;min-height:104px;display:flex;flex-direction:column;justify-content:center}
+    #formProduto>.btn{grid-column:span 2}
+    #formProduto:has(#btnCancelarEdicao[hidden])>#btnSalvarProduto{grid-column:span 4}
+    /* pagamentos / Mercado Pago */
+    #formMercadoPago>*{grid-column:span 4}
+    #formMercadoPago>.chave-ativo:first-child{grid-column:1/-1;min-height:var(--campo-altura)}
+    #formMercadoPago>label:nth-of-type(2),#formMercadoPago>label:nth-of-type(3){grid-column:span 6}
+    #formMercadoPago>label:nth-of-type(4){grid-column:span 4}
+    #formMercadoPago>label:nth-of-type(5){grid-column:span 3}
+    #formMercadoPago>label:nth-of-type(6){grid-column:span 5}
+    #formMercadoPago>div:nth-of-type(1){grid-column:1/-1}
+    #formMercadoPago>label:nth-of-type(7){grid-column:span 4}
+    #formMercadoPago>.chave-ativo:nth-of-type(8){grid-column:span 8;min-height:var(--campo-altura);align-self:end}
+    #formMercadoPago>.mp-aviso{grid-column:span 6;min-height:96px;display:flex;align-items:center}
+    #formMercadoPago>.btn{grid-column:span 4}
+    .mp-metodos{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+    .mp-metodos .chave{height:var(--campo-altura);justify-content:center}
+    /* loja e impressão */
+    .loja-painel,.impressao-painel{padding:18px 20px}
+    .loja-controles{grid-template-columns:220px minmax(0,1fr) minmax(0,1fr) 200px;gap:14px;align-items:end}
+    .loja-controles .btn{height:var(--campo-altura);width:100%}
+    .impressao-controles{display:grid;grid-template-columns:250px 180px minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:stretch}
+    .impressao-controles .chave,.impressao-controles select,.impressao-controles .btn{height:var(--campo-altura);width:100%}
+    .impressao-controles a{display:block}
+    .impressao-controles a .btn{width:100%}
+    .fila-item{display:grid;grid-template-columns:minmax(0,1fr) 200px;align-items:center}
+    .fila-item .btn{height:48px;width:100%}
+    /* tabela do estoque: colunas fixas, números à direita */
+    table{min-width:1120px;table-layout:fixed}
+    th:nth-child(1){width:23%} th:nth-child(2){width:11%} th:nth-child(3){width:8%}
+    th:nth-child(4){width:8%} th:nth-child(5){width:12%} th:nth-child(6){width:7%}
+    th:nth-child(7){width:13%} th:nth-child(8){width:18%}
+    th,td{padding:12px}
+  }
+  @media (max-width:760px){
+    form.caixa-form{grid-template-columns:1fr}
+    form.caixa-form>*{grid-column:auto !important}
+    .pedido .acoes{grid-template-columns:1fr}
+    .ajustes{grid-template-columns:1fr 1fr;min-width:0}
+  }
+  /* ---------- padrão Bar do Zé: Pix verde x MP azul, selos, lista/vendas ---------- */
+  nav.tabs{grid-template-columns:repeat(6,1fr)}
+  @media (max-width:760px){nav.tabs{grid-template-columns:repeat(2,1fr)}}
+  .bloco-ajuste{border-radius:16px;padding:18px;margin:0 0 18px;border:3px solid}
+  .bloco-ajuste h2{margin-top:0}
+  .bloco-pix{background:#0d2b1a;border-color:#00b7a5}
+  .bloco-pix h2{color:#2ee6a8}
+  .bloco-pix input{background:#0a1f14;border-color:#00b7a5}
+  .bloco-pix .btn.gold{background:#00a86b;color:#fff;border-color:#00a86b}
+  .bloco-mp{background:#06283d;border-color:#009ee3}
+  .bloco-mp h2{color:#4fc3f7}
+  .bloco-mp input,.bloco-mp select{background:#041c2c;border-color:#009ee3}
+  .bloco-mp .btn.gold{background:#009ee3;color:#fff;border-color:#009ee3}
+  .bloco-senha{background:#241b12;border-color:#8f1d1d}
+  .bloco-senha h2{color:#ffb3b3}
+  #secPagamentos form.caixa-form{background:transparent;border:0;padding:0}
+  .selo-mp{display:inline-block;background:#ffe600;color:#0a0080;font-weight:900;border-radius:8px;padding:3px 10px;font-size:14px;vertical-align:middle}
+  .url-copiar{display:flex;gap:8px}.url-copiar input{flex:1}.url-copiar .btn{flex:none}
+  .tag.pago{background:#14532d;color:#a8e6a8;border:1px solid #2e9e4f}
+  .tag.aguardando-pix{background:#8a6d1a;color:#fff;border:1px solid #e8a91c}
+  .conferencia{margin-top:10px;background:#171207;border:2px dashed var(--gold);border-radius:12px;padding:12px;line-height:1.6}
+  .conferencia .valor-grande{font-size:24px;font-weight:900;color:#7ee2a3}
+  .conferencia .codigo{font-size:26px;font-weight:900;letter-spacing:4px;color:var(--gold2)}
+  .conferencia input[type=text]{text-transform:uppercase;letter-spacing:3px;font-weight:900;text-align:center;margin:8px 0}
+  .conferencia .btn{width:100%;min-height:54px;font-size:17px;font-weight:900}
+  .btn-confirmar-pag{background:#2e9e4f;color:#fff;border-color:#2e9e4f}
+  .vendas-painel,.lista-painel{background:var(--panel);border:2px solid var(--green);border-radius:14px;padding:14px;margin-bottom:14px}
+  .vendas-datas{display:grid;grid-template-columns:1fr 1fr auto auto;gap:10px;align-items:end;margin-top:10px}
+  @media (max-width:760px){.vendas-datas{grid-template-columns:1fr 1fr}}
+  .compra-grupo{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:12px}
+  .compra-item{border-top:1px solid var(--line);padding:10px 0;line-height:1.55}
+  .compra-item input{width:110px;display:inline-block}
+  .compra-acoes{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .compra-acoes .btn,.compra-acoes a.btn{flex:1;min-width:160px;text-decoration:none}
+  .comprar{font-weight:900;color:#7ee2a3;font-size:18px}
+
+  /* ===== IGUAL AO BAR DO ZÉ (dono.html): estoque e ajustes ===== */
+  .tab{min-height:56px;border:2px solid #d9a441;background:transparent;color:#f2c14e;
+    border-radius:14px;font-size:18px;font-weight:800;padding:14px 6px}
+  .tab.ativo{background:#d9a441;color:#241708;border-color:#d9a441}
+  .aviso-login{background:#3a2a10;border:2px solid #d9a441;color:#f2d492;border-radius:14px;
+    padding:12px 14px;margin:12px 0;font-size:16px;line-height:1.45}
+  .anti-calote{background:#3a1414;border:3px solid #e0a100;border-radius:16px;padding:14px 16px;
+    margin:12px 0 14px;font-size:19px;line-height:1.5;font-weight:700}
+  .vendas-box{background:#241b12;border:2px solid #2e9e4f;border-radius:16px;padding:16px;margin:14px 0}
+  .vendas-box .vendas-datas{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .vendas-box label{display:block;font-weight:700;margin:16px 0 6px;font-size:18px}
+  .vendas-box input{width:100%;padding:14px;border-radius:12px;border:2px solid #4a3820;
+    background:#171310;color:#f5ead9;font-size:18px;height:auto}
+  .vendas-box .btn-imprimir{width:100%;background:#2e9e4f;color:#fff;border:none;border-radius:14px;
+    padding:20px;font-size:22px;font-weight:900;cursor:pointer;margin-top:14px;min-height:0}
+  .vendas-box .btn-pdf{width:100%;background:#d9a441;color:#241708;border:none;border-radius:14px;
+    padding:16px;font-size:18px;font-weight:800;cursor:pointer;margin-top:10px;min-height:0}
+  .dono-tela{max-width:760px;margin:0 auto;font-size:18px;color:#f5ead9}
+  .dono-tela h2{color:#f2c14e;margin:26px 0 6px;font-size:24px}
+  .dono-tela h2.secao{font-size:26px;margin:24px 0 12px}
+  .dono-tela .ajuda{color:#c9b48d;font-size:15px;line-height:1.5;margin-top:6px}
+  .dono-tela label{display:block;font-weight:700;margin:16px 0 6px;font-size:18px;color:#f5ead9}
+  .dono-tela input,.dono-tela select,.dono-tela textarea{width:100%;padding:14px;border-radius:12px;
+    border:2px solid #4a3820;background:#241b12;color:#f5ead9;font-size:18px;height:auto}
+  .dono-tela .check{display:flex;gap:12px;align-items:center;margin-top:14px;font-weight:700;font-size:18px}
+  .dono-tela .check input{width:26px;height:26px;flex:none}
+  .dono-tela .btn-salvar{width:100%;background:#2e9e4f;color:#fff;border:none;border-radius:14px;
+    padding:18px;font-size:20px;font-weight:800;cursor:pointer;margin-top:20px;min-height:0}
+  .dono-tela .btn-secundario{width:100%;background:transparent;color:#f2c14e;border:2px solid #d9a441;
+    border-radius:14px;padding:15px;font-size:18px;font-weight:700;cursor:pointer;margin-top:12px;min-height:0}
+  .dono-tela .msg{border-radius:12px;padding:13px;margin-top:14px;display:none;font-size:17px;line-height:1.45}
+  .dono-tela .msg.ok{background:#1c2b1a;border:2px solid #2e9e4f;color:#a8e6a8}
+  .dono-tela .msg.erro{background:#3a1414;border:2px solid #8f1d1d;color:#ffb3b3}
+  .dono-tela .btn-lista-compra{width:100%;background:#2e9e4f;color:#fff;border:none;border-radius:16px;
+    padding:22px;font-size:24px;font-weight:900;cursor:pointer;margin:16px 0 6px;min-height:0}
+  .dono-tela .estoque-linha{background:#241b12;border:2px solid #4a3820;border-radius:16px;padding:14px;margin-bottom:12px}
+  .dono-tela .estoque-linha.baixo{border-color:#e0a100}
+  .dono-tela .estoque-linha.esgotado{border-color:#8f1d1d}
+  .dono-tela .estoque-topo{display:flex;gap:12px;align-items:center}
+  .dono-tela .estoque-topo img{width:64px;height:64px;object-fit:cover;border-radius:10px;background:#fff}
+  .dono-tela .estoque-qtd{font-size:30px;font-weight:900;color:#7dd87d}
+  .dono-tela .estoque-qtd.zero{color:#ffb3b3}
+  .dono-tela .selo-estoque{font-weight:900;border-radius:999px;padding:5px 12px;font-size:15px}
+  .dono-tela .selo-estoque.baixo{background:#8a6d1a;color:#fff}
+  .dono-tela .selo-estoque.esgotado{background:#8f1d1d;color:#fff}
+  .dono-tela .estoque-acoes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+  .dono-tela .estoque-acoes .bloco{background:#171310;border:1px solid #4a3820;border-radius:12px;padding:10px}
+  .dono-tela .estoque-acoes label{margin:0 0 6px;font-size:15px}
+  .dono-tela .estoque-acoes button{width:100%;padding:14px 8px;border:none;border-radius:12px;
+    font-size:17px;font-weight:800;cursor:pointer;margin-top:8px;min-height:0}
+  .dono-tela .btn-caixa{background:#2e9e4f;color:#fff}
+  .dono-tela .btn-unidade{background:#d9a441;color:#241708}
+  .dono-tela .btn-ajuste{background:#4a3820;color:#f5ead9}
+  .dono-tela .compra-grupo{background:#241b12;border:3px solid #2e9e4f;border-radius:18px;padding:16px;margin:14px 0}
+  .dono-tela .compra-grupo h3{color:#7dd87d;font-size:24px;margin-bottom:8px}
+  .dono-tela .compra-item{background:#171310;border:1px solid #4a3820;border-radius:14px;padding:12px;margin-bottom:10px;line-height:1.55}
+  .dono-tela .compra-item .comprar{font-size:22px;font-weight:900;color:#7dd87d}
+  .dono-tela .compra-item input{width:110px;display:inline-block;padding:10px;font-size:20px;font-weight:800;text-align:center}
+  .dono-tela .compra-acoes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+  .dono-tela .compra-acoes button,.dono-tela .compra-acoes a{padding:16px 8px;border:none;border-radius:14px;
+    font-size:17px;font-weight:800;cursor:pointer;text-align:center;text-decoration:none;min-height:0}
+  .dono-tela .btn-whats{background:#25d366;color:#12351f}
+  .dono-tela .btn-copiar{background:#d9a441;color:#241708}
+  .dono-tela .btn-imprimir-lista{background:#4a3820;color:#f5ead9}
+  .dono-tela .btn-entrada{grid-column:1/-1;background:#2e9e4f;color:#fff;font-size:20px!important;padding:20px 8px!important}
+  .dono-tela .btn-entrada:disabled{opacity:.45}
+  .dono-tela .resumo-dia{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin:14px 0}
+  .dono-tela .resumo-dia .cartao{background:#241b12;border:2px solid #4a3820;border-radius:16px;padding:14px 8px;text-align:center}
+  .dono-tela .resumo-dia .num{font-size:24px;font-weight:900;color:#f2c14e}
+  .dono-tela .resumo-dia .rot{font-size:14px;color:#d8c7a8;font-weight:700}
+  .dono-tela .resumo-dia .verde{color:#7dd87d}
+  .dono-tela form.dono-form{display:block;background:transparent;border:0;padding:0;margin:0}
+  .dono-tela form.dono-form>*{grid-column:auto!important}
+  .dono-tela .bloco-ajuste{border-radius:20px;padding:18px 16px;margin:18px 0;border:3px solid}
+  .dono-tela .bloco-ajuste h2{margin-top:0}
+  .dono-tela .bloco-pix{background:#0d2b1a;border-color:#00b7a5}
+  .dono-tela .bloco-pix h2{color:#2ee6a8}
+  .dono-tela .bloco-pix input{background:#0a1f14;border-color:#00b7a5}
+  .dono-tela .bloco-pix .btn-salvar{background:#00a86b}
+  .dono-tela .bloco-mp{background:#06283d;border-color:#009ee3}
+  .dono-tela .bloco-mp h2{color:#4fc3f7}
+  .dono-tela .bloco-mp input,.dono-tela .bloco-mp select{background:#041c2c;border-color:#009ee3}
+  .dono-tela .bloco-mp .btn-salvar{background:#009ee3}
+  .dono-tela .bloco-mp .btn-secundario{color:#4fc3f7;border-color:#009ee3}
+  .dono-tela .bloco-mp .ajuda,.dono-tela .bloco-pix .ajuda{color:#d8e6d8}
+  .dono-tela .bloco-senha{background:#241b12;border-color:#8f1d1d}
+  .dono-tela .bloco-senha h2{color:#ffb3b3}
+  .dono-tela .url-copiar{display:flex;gap:8px;margin-top:6px}
+  .dono-tela .url-copiar input{flex:1;font-size:15px}
+  .dono-tela .url-copiar button{background:#009ee3;color:#fff;border:none;border-radius:12px;
+    padding:0 18px;font-size:16px;font-weight:900;cursor:pointer;min-height:0}
+
+  .dono-tela .nota-caixa{background:#241b12;border:3px solid #d9a441;border-radius:18px;padding:16px;margin:14px 0}
+  .dono-tela .nota-caixa h3{color:#f2c14e;font-size:23px;margin:4px 0 8px}
+  .dono-tela .nota-aviso{background:#3a2a10;border:2px solid #e0a100;color:#f2d492;border-radius:12px;
+    padding:12px 14px;margin:10px 0;font-size:16px;line-height:1.5;font-weight:700}
+  .dono-tela .nota-item{background:#171310;border:1px solid #4a3820;border-radius:14px;padding:12px;margin-bottom:12px}
+  .dono-tela .nota-item label{font-size:15px;margin:10px 0 4px}
+  .dono-tela .nota-item input,.dono-tela .nota-item select{padding:11px;font-size:17px}
+  .dono-tela .nota-grade{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .dono-tela .nota-grade3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+  @media (max-width:560px){.dono-tela .nota-grade3{grid-template-columns:1fr 1fr}}
+  .dono-tela .nota-foto{display:flex;gap:10px;align-items:center;flex-wrap:wrap;
+    background:#171310;border:1px solid #4a3820;border-radius:14px;padding:12px;margin-bottom:10px}
+  .dono-tela .nota-foto b{flex:1;min-width:140px}
+  .dono-tela .nota-foto input{flex:2;min-width:180px;padding:10px;font-size:15px}
+  .dono-tela .nota-foto button{border:none;border-radius:12px;padding:13px 16px;
+    font-size:16px;font-weight:800;cursor:pointer;min-height:0}
+  .dono-tela .btn-foto-enviar{background:#2e9e4f;color:#fff}
+  .dono-tela .btn-foto-pular{background:#4a3820;color:#f5ead9}
+  @media (max-width:560px){.dono-tela .estoque-acoes{grid-template-columns:1fr}
+    .dono-tela .resumo-dia{grid-template-columns:1fr}}
+/* ===== responsivo desktop 19/12/2026: só layout >=1024px, celular igual ===== */
+  @media (min-width:1024px){
+    /* largura de verdade no computador (antes estoque/ajustes presos em 760px) */
+    .topo,nav.tabs,main{max-width:1320px}
+    .dono-tela{max-width:none;margin:0}
+    /* pedidos: vendas com datas e botões lado a lado */
+    .vendas-box{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr);
+      gap:12px;align-items:end}
+    .vendas-box>b{grid-column:1/-1}
+    .vendas-box .vendas-datas{margin-top:0}
+    .vendas-box label{margin-top:0}
+    .vendas-box .btn-imprimir,.vendas-box .btn-pdf{margin-top:0;padding:16px 10px;font-size:19px;height:100%}
+    .vendas-box .muted{grid-column:1/-1;margin:0}
+    /* estoque: botões grandes sem virar faixa gigante */
+    .dono-tela .btn-lista-compra{padding:18px;font-size:22px}
+    .dono-tela #btnNotaEntrada{padding:16px;font-size:18px}
+    /* estoque: produtos em grade de 2 colunas */
+    #listaProdutos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+      gap:14px;align-items:start}
+    #listaProdutos>.ajuda{grid-column:1/-1}
+    .dono-tela .estoque-linha{margin-bottom:0}
+    /* lista de compra: itens em 2 colunas dentro do grupo */
+    .dono-tela .compra-grupo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+    .dono-tela .compra-grupo>*{grid-column:1/-1}
+    .dono-tela .compra-grupo>.compra-item{grid-column:auto;margin-bottom:0}
+    .dono-tela .compra-acoes{grid-template-columns:repeat(3,minmax(0,1fr))}
+    .dono-tela .compra-acoes .btn-entrada{grid-column:1/-1}
+    /* conferência da nota de entrada: itens em 2 colunas */
+    #notaItens{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
+    .dono-tela .nota-item{margin-bottom:0}
+    /* formulário de produto: rótulo à esquerda, campo à direita (mesma ordem) */
+    .dono-tela #formProduto{display:grid;
+      grid-template-columns:minmax(250px,370px) minmax(0,1fr);
+      column-gap:22px;row-gap:12px;align-items:center}
+    .dono-tela #formProduto>*{grid-column:auto}
+    .dono-tela #formProduto>label{margin:0}
+    .dono-tela #formProduto>input[name="unidades_por_caixa"]{grid-column:2!important;margin-top:0!important}
+    .dono-tela #formProduto>.ajuda{grid-column:1/-1!important;margin-top:0}
+    .dono-tela #formProduto>.calc-box{grid-column:1/-1!important;margin-top:4px!important}
+    .dono-tela #formProduto>.btn-salvar,.dono-tela #formProduto>.btn-secundario{
+      grid-column:2!important;margin-top:0}
+    /* ajustes: Pix e senha à esquerda, Mercado Pago à direita, mesma ordem */
+    #secPagamentos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+      gap:18px;align-items:start}
+    #secPagamentos>.aviso-login{grid-column:1/-1;margin:0}
+    #secPagamentos>.bloco-ajuste{margin:0}
+    #secPagamentos>.bloco-mp{grid-column:2;grid-row:2/span 2}
+    #secPagamentos>.bloco-senha{grid-column:1}
+  }
+  /* celular: datas de vendas sem estourar a largura */
+  @media (max-width:760px){
+    .vendas-box .vendas-datas{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+    .vendas-box .vendas-datas>div{min-width:0}
+    .vendas-box input{min-width:0}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="topo">
+    <div class="marca">
+      <span class="logo">🍔</span>
+      <div>
+        <h1>Caixa — Cardápio Digital</h1>
+        <div class="sub"><span class="online">●</span> PDV · pedidos atualizam sozinhos</div>
+      </div>
+    </div>
+    <div class="relogio"><strong id="relogio">--:--</strong><span id="dataHoje"></span></div>
+    <button class="btn-push" id="btnPush" type="button"
+      title="Receber aviso neste aparelho quando entrar pedido novo">🔔 Ativar notificações</button>
+  </div>
+  <nav class="tabs" aria-label="Atalhos do caixa">
+    <button class="tab" id="tabPedidos" type="button" onclick="mostrar('pedidos')">🧾 Pedidos</button>
+    <button class="tab" id="tabEstoque" type="button" onclick="mostrar('estoque')">📦 Estoque</button>
+    <button class="tab" id="tabPagamentos" type="button" onclick="mostrar('pagamentos')">⚙️ Ajustes</button>
+    <a href="/cardapio"><button class="tab" type="button">🍔 Cardápio</button></a>
+    <a href="/entregador"><button class="tab" type="button">🛵 Entregador</button></a>
+    <a href="/dono/ifood"><button class="tab" type="button">🛵 iFood</button></a>
+    <button class="tab" type="button" onclick="sairCaixa()">🚪 Sair</button>
+  </nav>
+</header>
+<div id="avisoDemo">⚠️ MODO DEMONSTRAÇÃO em memória — MongoDB não configurado/acessível. Os dados somem ao reiniciar o servidor. Configure MONGO_URI no arquivo .env para usar o banco de verdade.</div>
+
+<main>
+  <p id="msg" role="status"></p>
+
+  <section id="secPedidos">
+    <div class="resumo" aria-label="Resumo dos pedidos">
+      <div class="kpi novo"><div class="num" id="kpiNovos">0</div><div class="rotulo">🆕 Pedidos novos</div></div>
+      <div class="kpi preparando"><div class="num" id="kpiPreparando">0</div><div class="rotulo">👨‍🍳 Preparando</div></div>
+      <div class="kpi pronto"><div class="num" id="kpiProntos">0</div><div class="rotulo">✅ Prontos</div></div>
+      <div class="kpi total"><div class="num" id="kpiTotal">R$ 0,00</div><div class="rotulo">💰 Recebido hoje (só pago)</div></div>
+    </div>
+    <section class="loja-painel" id="lojaPainel" aria-label="Abertura e fechamento da loja">
+      <div class="loja-topo">
+        <h2>🏪 Loja</h2>
+        <span class="loja-estado" id="lojaEstado">Carregando…</span>
+      </div>
+      <p class="muted" id="lojaUltima" style="margin:8px 0 0"></p>
+      <div class="loja-controles">
+        <button class="btn fechar-loja" id="btnFecharLoja" type="button">🔴 Fechar loja</button>
+        <label class="campo">Mensagem quando estiver fechado
+          <input id="lojaMensagem" type="text" maxlength="240"
+                 placeholder="Ex.: Estamos fechados. Abrimos às 18h."></label>
+        <label class="campo">Horário de funcionamento (só texto, opcional)
+          <input id="lojaHorario" type="text" maxlength="120"
+                 placeholder="Ex.: Seg a Sáb, 18h às 23h"></label>
+        <button class="btn gold" id="btnSalvarLoja" type="button">Salvar mensagem</button>
+      </div>
+      <p class="muted" style="margin:10px 0 0">Fechou aqui, o cardápio do cliente avisa na hora e ninguém consegue finalizar pedido. Os pedidos já feitos, o entregador e a impressão continuam funcionando.</p>
+    </section>
+    <section class="impressao-painel" aria-label="Impressão das notinhas">
+      <div class="impressao-topo">
+        <h2>🖨️ Notinhas dos pedidos</h2>
+        <span class="fila-contador" id="filaContador">Fila: 0</span>
+      </div>
+      <p class="muted" style="margin:8px 0 0">Pedido novo entra na fila sozinho, mesmo com o caixa fechado.
+      Com <strong>imprimir automático</strong> ligado, a notinha do pedido que chegar é mandada para a impressora na hora.
+      Sem impressora ou com o automático desligado, fica guardada na fila para imprimir depois, tudo de uma vez.</p>
+      <div class="impressao-controles">
+        <label class="chave"><input type="checkbox" id="chkAutoImprimir"> Imprimir automático</label>
+        <select id="selLargura" aria-label="Largura do papel">
+          <option value="80">Papel 80 mm</option>
+          <option value="58">Papel 58 mm</option>
+        </select>
+        <button class="btn gold" id="btnImprimirFila" type="button">🖨️ Imprimir fila</button>
+        <a href="/api/impressao/fila/arquivo" download style="text-decoration:none">
+          <button class="btn" type="button">⬇️ Baixar arquivo da fila</button></a>
+      </div>
+      <div class="fila-lista" id="filaLista"></div>
+    </section>
+    <div class="vendas-box">
+      <b style="font-size:20px">🧾 Vendas da hamburgueria</b>
+      <div class="vendas-datas">
+        <div><label>De</label><input type="date" id="vendasInicio"></div>
+        <div><label>Até</label><input type="date" id="vendasFim"></div>
+      </div>
+      <button class="btn-imprimir" type="button" onclick="imprimirVendas()">🖨️ Imprimir vendas</button>
+      <button class="btn-pdf" type="button" onclick="baixarPdfVendas()">⬇️ Baixar PDF das vendas</button>
+      <p class="muted">Sem mexer nas datas, imprime as vendas de hoje. Só venda paga entra no total; cancelada aparece separada.</p>
+    </div>
+    <div class="anti-calote">🛡️ <b>Regra pra não tomar calote:</b> só entregue depois de ver o
+    dinheiro na sua conta e o selo do pedido ficar <span style="color:#7dd87d">VERDE (PAGO)</span>.
+    <b>Print do cliente NÃO é pagamento.</b></div>
+    <div class="quadro" id="listaPedidos"><p class="muted">Carregando pedidos…</p></div>
+  </section>
+
+  <section id="secEstoque" class="dono-tela" style="display:none">
+    <div class="aviso-login">🔒 Tela protegida por senha. O login fica guardado
+    neste aparelho por 30 dias. Não compartilhe sua senha com ninguém.</div>
+    <h2>📦 Estoque — abastecer por caixa</h2>
+    <p class="ajuda" style="font-size:17px">Chegou bebida, pão ou insumo? Aperte
+    <b>“Entrar caixa(s)”</b> no produto: 2 caixas de 12 viram <b>24 unidades</b> no estoque.
+    A quantidade por caixa muda por marca — confira na caixa do fornecedor e ajuste no produto se for diferente.
+    Quando vende e o pagamento confirma, baixa sozinho. Zerou, aparece <b>ESGOTADO</b> no cardápio.</p>
+    <button class="btn-lista-compra" type="button" onclick="carregarListaCompra()">🛒 Lista de compra</button>
+    <p class="ajuda" style="font-size:16px">Aperte pra ver <b>o que precisa comprar</b>:
+    tudo que zerou ou baixou do mínimo, já calculado em caixas e separado por fornecedor.
+    Dá pra mandar no WhatsApp do fornecedor, imprimir e, quando a compra chegar,
+    dar entrada no estoque de uma vez.</p>
+    <button class="btn-secundario" type="button" id="btnNotaEntrada"
+      onclick="document.getElementById('notaArquivo').click()">🧾 Enviar nota de entrada (XML ou PDF)</button>
+    <input type="file" id="notaArquivo" accept=".xml,.pdf,application/xml,text/xml,application/pdf" hidden>
+    <div id="notaEntrada"></div>
+    <div id="notaSemImagem"></div>
+    <div class="msg" id="msgEstoque"></div>
+    <div id="listaCompra"></div>
+    <div id="alertasEstoque"></div>
+    <div id="listaProdutos" style="margin-top:14px"></div>
+
+    <h2 class="secao">💰 Custo e lucro do estoque</h2>
+    <p class="ajuda" style="font-size:16px">Só interno: o cliente nunca vê custo e lucro.
+    Produto sem custo informado entra com custo R$ 0,00 — informe o custo de compra de cada um para o lucro ficar certo.</p>
+    <div class="resumo-dia">
+      <div class="cartao"><div class="num" id="estInvestido">R$ 0,00</div><div class="rot">💸 investido em estoque (a custo)</div></div>
+      <div class="cartao"><div class="num" id="estVenda">R$ 0,00</div><div class="rot">🏷️ valor total a venda</div></div>
+      <div class="cartao"><div class="num verde" id="estLucro">R$ 0,00</div><div class="rot">📈 lucro potencial total</div></div>
+    </div>
+
+    <h2 class="secao">Adicionar produto</h2>
+    <p class="ajuda" style="font-size:16px">Produto cadastrado aqui aparece no <b>cardápio do cliente</b> com foto e preço.</p>
+    <form class="dono-form" id="formProduto">
+      <label>Nome</label>
+      <input name="nome" placeholder="Ex.: X-Picanha" required>
+      <label>Categoria</label>
+      <input name="categoria" placeholder="Ex.: Tradicionais, Bebidas, Sobremesas" list="categoriasSugeridas">
+      <datalist id="categoriasSugeridas">
+        <option value="Tradicionais"></option><option value="Especiais"></option>
+        <option value="Artesanais"></option><option value="Monstruosos"></option>
+        <option value="Bebidas"></option><option value="Sobremesas"></option>
+      </datalist>
+      <label>Preço de venda (R$)</label>
+      <input name="preco" inputmode="decimal" placeholder="Ex.: 25,00" required>
+      <label>Descrição (aparece no cardápio)</label>
+      <textarea name="descricao" rows="2" placeholder="Ex.: Pão brioche, hambúrguer 180g, queijo e molho da casa."></textarea>
+      <label>Foto do produto (jpg, png ou webp)</label>
+      <div class="foto-campo">
+        <img id="prodFotoPreview" src="/static/img/capa.jpg" alt="Imagem do produto">
+        <div style="flex:1;min-width:200px">
+          <input name="imagem" id="prodFotoInput" type="file" accept="image/jpeg,image/png,image/webp">
+          <p class="ajuda">Sem foto, usa a imagem padrão. A foto é reduzida no aparelho antes de enviar e aparece no cardápio.</p>
+        </div>
+      </div>
+      <label>Custo de compra por unidade (R$)</label>
+      <input name="custo" inputmode="decimal" placeholder="Ex.: 10,00">
+      <div class="check"><input type="checkbox" name="controla_estoque" id="prodControla" checked><span>Controlar estoque (zerou = esgotado, não vende)</span></div>
+      <div class="check"><input type="checkbox" name="ativo" id="prodAtivo" checked><span>Mostrar no cardápio do cliente</span></div>
+      <label>Estoque inicial (unidades)</label>
+      <input name="quantidade" type="number" step="1" min="0" placeholder="Ex.: 20" required>
+      <label>Quantas unidades vêm numa caixa?</label>
+      <select id="embalagemPreset" onchange="if(this.value){document.querySelector('#formProduto [name=unidades_por_caixa]').value=this.value.split('|')[1];document.querySelector('#formProduto [name=embalagem]').value=this.value.split('|')[0]}">
+        <option value="">Escolha a embalagem (ou digite abaixo)</option>
+        <option value="Lata — caixa com 12|12">Lata — caixa com 12</option>
+        <option value="Garrafa 600 ml — fardo/engradado com 12|12">Garrafa 600 ml — fardo/engradado com 12</option>
+        <option value="Garrafa 2 L — fardo com 6|6">Garrafa 2 L — fardo com 6</option>
+        <option value="Água — fardo com 12|12">Água — fardo com 12</option>
+        <option value="Pão — pacote com 12|12">Pão — pacote com 12</option>
+        <option value="Caixa com 24|24">Caixa com 24</option>
+        <option value="Unidade avulsa (sem caixa)|1">Unidade avulsa (sem caixa)</option>
+      </select>
+      <input name="unidades_por_caixa" type="number" step="1" min="1" placeholder="Unidades por caixa/fardo — ex.: 12" style="margin-top:8px">
+      <label>Embalagem</label>
+      <input name="embalagem" placeholder="Ex.: Lata — caixa com 12">
+      <label>Avisar quando baixar de (unidades)</label>
+      <input name="estoque_minimo" type="number" step="1" min="0" placeholder="Ex.: 5">
+      <label>Meta de estoque — abastecer até (0 = automático)</label>
+      <input name="estoque_meta" type="number" step="1" min="0" placeholder="Ex.: 24">
+      <p class="ajuda">Na lista de compra, a meta automática é o mínimo + 1 caixa.</p>
+      <label>Fornecedor (pra lista de compra)</label>
+      <input name="fornecedor" placeholder="Ex.: Distribuidora de bebidas">
+      <label>WhatsApp do fornecedor (opcional, com DDD)</label>
+      <input name="fornecedor_whatsapp" inputmode="tel" placeholder="Ex.: 16 99999-9999">
+      <div class="calc-box" id="calcProduto" aria-live="polite" style="margin-top:16px">🧮 Preencha venda, custo e quantidade para ver o calculozinho.</div>
+      <button class="btn-salvar" id="btnSalvarProduto" type="submit">➕ Adicionar ao cardápio</button>
+      <button class="btn-secundario" id="btnCancelarEdicao" type="button" hidden>Cancelar edição</button>
+    </form>
+  </section>
+
+<section id="secPagamentos" class="dono-tela" style="display:none">
+    <div class="aviso-login">🔒 Tela protegida por senha. O login fica guardado
+    neste aparelho por 30 dias. Não compartilhe sua senha com ninguém.</div>
+    <div class="bloco-ajuste bloco-pix">
+      <h2>💚 Pix direto na sua conta</h2>
+      <p class="ajuda">Só o Pix da sua chave, <b>sem taxa nenhuma</b> e sem Mercado Pago
+      no meio. O cliente paga direto pra você; você confere no aplicativo do seu
+      banco e aperta “Recebi o Pix” no card do pedido.</p>
+      <form class="dono-form" id="formPix">
+        <label>Sua chave Pix</label>
+        <input id="pixChave" autocomplete="off" placeholder="CPF, telefone, e-mail ou chave aleatória">
+        <label>Seu nome (igual está no banco)</label>
+        <input id="pixNome" autocomplete="off">
+        <label>Sua cidade</label>
+        <input id="pixCidade" autocomplete="off">
+        <button class="btn-salvar" type="submit">💾 Salvar Pix</button>
+      </form>
+      <div class="msg" id="pixMsg" role="status"></div>
+    </div>
+
+    <div class="bloco-ajuste bloco-mp">
+      <h2>💳 Cartão pelo Mercado Pago <span class="selo-mp">mercado pago</span></h2>
+      <p class="ajuda">Parte separada, só do <b>cartão</b>. A <b>taxa da operadora entra no valor
+      que o cliente paga</b> — você recebe o valor cheio do pedido. O cliente vê isso
+      antes de pagar e pode escolher o Pix sem taxa se preferir.</p>
+      <form class="dono-form" id="formMercadoPago">
+        <div class="check"><input type="checkbox" id="mpAtivo"><span>Aceitar cartão pelo Mercado Pago <span id="mpStatus"></span></span></div>
+        <label>Access Token do Mercado Pago</label>
+        <input id="mpAccessToken" type="password" autocomplete="off" placeholder="Cole aqui o token da sua conta">
+        <p class="ajuda" id="tokenAtual"></p>
+        <button class="btn-secundario" id="btnTestarMp" type="button">🔎 Testar credencial</button>
+        <label>Public Key</label>
+        <input id="mpPublicKey" autocomplete="off" placeholder="APP_USR-... ou TEST-...">
+        <label>Nome da loja no checkout / fatura</label>
+        <input id="mpNomeLoja" maxlength="22" placeholder="Ex.: Hamburgueria do Zé">
+        <label>Modo da credencial</label>
+        <select id="mpModo">
+          <option value="teste">Teste</option>
+          <option value="producao">Produção</option>
+        </select>
+        <div class="check"><input type="checkbox" id="mpCredito" checked><span>Aceitar crédito</span></div>
+        <div class="check"><input type="checkbox" id="mpDebito" checked><span>Aceitar débito</span></div>
+        <label>Parcelas máximas no crédito</label>
+        <input id="mpParcelas" type="number" min="1" max="12">
+        <label>Taxa do débito (%)</label>
+        <input id="mpTaxaDebito" inputmode="decimal" placeholder="Ex.: 1,99">
+        <label>Taxa do crédito à vista (%)</label>
+        <input id="mpTaxaCredito" inputmode="decimal" placeholder="Ex.: 4,99">
+        <label>Taxa extra por parcela além da 1ª (%)</label>
+        <input id="mpTaxaParcela" inputmode="decimal" placeholder="Ex.: 1,50">
+        <p class="ajuda">⚠️ Confira as taxas na sua conta do Mercado Pago: elas mudam conforme
+        o número de parcelas e o prazo pra receber. Se a taxa real for maior que a daqui,
+        a diferença sai do seu bolso.</p>
+        <label>Endereço público do sistema (HTTPS, se tiver)</label>
+        <input id="mpUrlPublica" inputmode="url" placeholder="https://sualoja.exemplo.com">
+        <p class="ajuda" id="mpWebhookInfo">Com endereço público HTTPS, o pagamento no cartão é confirmado sozinho
+        pelo aviso do Mercado Pago (webhook). Sem ele, confira no aplicativo do
+        Mercado Pago e confirme no card do pedido.</p>
+        <label>Endereço de aviso (webhook) — pra colar no Mercado Pago</label>
+        <div class="url-copiar"><input id="mpWebhookUrl" readonly>
+          <button type="button" onclick="copiarCampo('mpWebhookUrl')">📋 Copiar</button></div>
+        <label>Endereço de retorno do cliente depois de pagar</label>
+        <div class="url-copiar"><input id="mpRetornoUrl" readonly>
+          <button type="button" onclick="copiarCampo('mpRetornoUrl')">📋 Copiar</button></div>
+        <p class="ajuda">🔒 O Access Token fica guardado só no servidor e nunca volta para esta
+        tela nem vai para o cliente. Nunca compartilhe a senha nem o token.</p>
+        <button class="btn-salvar" type="submit">💾 Salvar Mercado Pago</button>
+        <button class="btn-secundario" id="btnRemoverToken" type="button" hidden>Remover token salvo</button>
+      </form>
+      <div class="msg" id="mpMsg" role="status"></div>
+    </div>
+
+    <div class="bloco-ajuste bloco-senha">
+      <h2>🔒 Senha do dono</h2>
+      <p class="ajuda">Troque a senha desta tela. Ao trocar, os outros aparelhos
+      logados são desconectados. Esqueceu a senha? Quem instalou redefine pela
+      variável de ambiente <b>DONO_SENHA_REDEFINIR</b> no servidor (README).</p>
+      <form class="dono-form" id="formSenha">
+        <label>Senha atual</label>
+        <input id="senhaAtual" type="password" autocomplete="current-password">
+        <label>Nova senha (mínimo 6 caracteres)</label>
+        <input id="senhaNova" type="password" autocomplete="new-password">
+        <label>Digite a nova senha de novo</label>
+        <input id="senhaConfirmar" type="password" autocomplete="new-password">
+        <button class="btn-salvar" style="background:#8f1d1d" type="submit">🔑 Trocar senha</button>
+      </form>
+      <div class="msg" id="senhaMsg" role="status"></div>
+    </div>
+  </section>
+</main>
+<div id="areaImpressao" aria-hidden="true"></div>
+
+<script>
+const ABA_INICIAL = "{{ aba }}";
+const fmt = v => "R$ " + Number(v||0).toFixed(2).replace(".", ",");
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const TIPOS = {balcao:"🏪 Balcão", retirada:"🛍️ Retirada", entrega:"🛵 Entrega"};
+const PAGS = {pix:"Pix", cartao:"Cartão", dinheiro:"Dinheiro", mercadopago:"Mercado Pago"};
+const PROXIMO = {novo:["preparando","▶ Preparando"], preparando:["pronto","✅ Pronto"], pronto:["finalizado","✔ Finalizar"]};
+const STATUS_ROTULO = {novo:"Novo", preparando:"Preparando", pronto:"Pronto",
+  finalizado:"Finalizado", entregue:"Entregue", cancelado:"Cancelado"};
+const ENTREGA_LABEL = {aguardando:"aguardando entregador", aceito:"com o entregador",
+  saiu_para_entrega:"saiu para entrega", entregue:"entregue", cancelado:"cancelado"};
+const hora = iso => iso ? new Date(iso).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}) : "";
+let ultimaAssinaturaPedidos = "";
+
+function relogio(){
+  const agora = new Date();
+  document.getElementById("relogio").textContent =
+    agora.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});
+  document.getElementById("dataHoje").textContent =
+    agora.toLocaleDateString("pt-BR",{weekday:"short",day:"2-digit",month:"2-digit"});
+}
+relogio(); setInterval(relogio, 30000);
+
+function telefoneHtml(p){
+  if(!p.telefone) return "";
+  const digitos = String(p.telefone).replace(/\D/g, "");
+  const wa = digitos.length >= 10 ? "55" + digitos.replace(/^55/, "") : digitos;
+  return `<p class="cliente">📱 <a href="https://wa.me/${wa}" target="_blank" rel="noopener">${esc(p.telefone)}</a></p>`;
+}
+function linhaEntregador(p){
+  if(p.tipo !== "entrega") return "";
+  const e = p.entregador || {};
+  const foto = e.foto_url
+    ? `<img class="entregador-foto" src="${esc(e.foto_url)}" alt="Foto do entregador" onerror="this.remove()">` : "";
+  let texto = foto + "🛵 Entregador: " + (ENTREGA_LABEL[p.entrega_status] || p.entrega_status || "aguardando entregador");
+  if(e.nome) texto += " (<strong>" + esc(e.nome) + "</strong>"
+    + (e.veiculo ? " · " + esc(e.veiculo) : "") + (e.placa ? " · " + esc(e.placa) : "") + ")";
+  if(p.entrega_status === "aceito" && e.aceito_em) texto += " desde " + hora(e.aceito_em);
+  if(p.entrega_status === "saiu_para_entrega" && e.saiu_em) texto += " às " + hora(e.saiu_em);
+  if(p.entrega_status === "entregue" && e.entregue_em) texto += " às " + hora(e.entregue_em);
+  const codigo = p.codigo_confirmacao
+    ? `<br><span class="muted">Código de confirmação do cliente: <strong>${esc(p.codigo_confirmacao)}</strong> (o entregador digita na entrega)</span>` : "";
+  return `<div class="entregador-box">${texto}${codigo}</div>`;
+}
+
+const MP_ROTULO = {aguardando:"⏳ Mercado Pago: aguardando pagamento",
+  pendente:"⏳ Mercado Pago: pagamento pendente",
+  aprovado:"✅ Mercado Pago: pago", recusado:"❌ Mercado Pago: recusado",
+  cancelado:"Mercado Pago: cancelado"};
+function seloPagamento(p){
+  if(p.status === "cancelado") return "";
+  if(p.pagamento_status === "aprovado")
+    return '<span class="tag pago">🟢 PAGO</span>';
+  if(p.pagamento_status === "aguardando_pix")
+    return '<span class="tag aguardando-pix">🟡 AGUARDANDO PIX — NÃO ENTREGAR</span>';
+  if(p.pagamento?.forma === "mercadopago")
+    return '<span class="tag aguardando-pix">🟡 AGUARDANDO CARTÃO — NÃO ENTREGAR</span>';
+  return '<span class="tag aguardando-pix">🟡 AGUARDANDO PAGAMENTO</span>';
+}
+function conferenciaPagamento(p){
+  if(p.status === "cancelado" || p.pagamento_status === "aprovado") return "";
+  const pag = p.pagamento || {};
+  if(pag.forma === "pix" && pag.modo === "direto"){
+    return `<div class="conferencia">
+      <b>🛡️ Anti-calote — confira no aplicativo do seu banco:</b><br>
+      Caiu <span class="valor-grande">${fmt(p.total)}</span> de <b>${esc(p.cliente || "cliente")}</b>?<br>
+      Peça pro cliente mostrar o código dele e digite aqui:
+      <span class="codigo">${esc(p.codigo_pagamento || "")}</span>
+      <input type="text" id="codigoPix-${p.id}" maxlength="6" placeholder="CÓDIGO" autocomplete="off"
+        oninput="liberarConfirmacaoPix('${p.id}')">
+      <label class="chave"><input type="checkbox" id="viuPix-${p.id}" onchange="liberarConfirmacaoPix('${p.id}')">
+      Vi esse dinheiro na minha conta</label>
+      <button class="btn btn-confirmar-pag" id="btnPix-${p.id}" type="button" disabled style="opacity:.45"
+        onclick="confirmarPagamento('${p.id}')">🟢 Recebi o Pix</button>
+    </div>`;
+  }
+  const rotulo = pag.forma === "mercadopago"
+    ? "✅ Vi no Mercado Pago: cartão pago"
+    : "✅ Recebi o pagamento";
+  return pag.forma === "mercadopago"
+    ? '<div class="conferencia">🟡 Ainda <b>não caiu</b> a confirmação do cartão. Só entregue quando o selo ficar <b>verde (PAGO)</b> ou depois de conferir no aplicativo do Mercado Pago.' +
+      `<button class="btn btn-confirmar-pag" type="button" onclick="confirmarPagamento('${p.id}')">${rotulo}</button></div>`
+    : `<div class="conferencia"><button class="btn btn-confirmar-pag" type="button" onclick="confirmarPagamento('${p.id}')">${rotulo}</button></div>`;
+}
+function liberarConfirmacaoPix(id){
+  const btn = document.getElementById("btnPix-" + id); if(!btn) return;
+  const ok = document.getElementById("codigoPix-" + id).value.trim().length === 6
+    && document.getElementById("viuPix-" + id).checked;
+  btn.disabled = !ok; btn.style.opacity = ok ? "1" : ".45";
+}
+async function confirmarPagamento(id){
+  const corpo = {};
+  const cod = document.getElementById("codigoPix-" + id);
+  if(cod){
+    corpo.codigo_pagamento = cod.value.trim().toUpperCase();
+    corpo.viu_na_conta = document.getElementById("viuPix-" + id).checked;
+  }
+  const r = await fetch(`/api/pedidos/${id}/confirmar-pagamento`,
+    {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(corpo)});
+  const d = await r.json();
+  msg(d.ok ? (d.mensagem || "🟢 PAGO confirmado!") : (d.erro || "Não deu certo. Confira de novo."));
+  ultimaAssinaturaPedidos = ""; carregarPedidos(); carregarProdutos();
+}
+function tagMercadoPago(p){
+  if(p.pagamento?.forma !== "mercadopago") return "";
+  const st = p.pagamento_status || "aguardando";
+  const classe = st === "aprovado" ? "mp-aprovado"
+    : (st === "recusado" || st === "cancelado") ? "mp-recusado" : "mp-aguardando";
+  return `<span class="tag ${classe}">${esc(MP_ROTULO[st] || ("Mercado Pago: " + st))}</span>`;
+}
+function textoMercadoPago(p){
+  const mp = p.pagamento_mp || {};
+  const partes = [];
+  if(mp.metodo) partes.push(mp.metodo);
+  if(mp.parcelas) partes.push(mp.parcelas + "x");
+  return partes.length ? esc(partes.join(" · ")) : "checkout online";
+}
+
+/* ---------- abertura/fechamento da loja ---------- */
+let lojaAtual = null;
+function renderLoja(loja){
+  if(!loja) return;
+  lojaAtual = loja;
+  const painel = document.getElementById("lojaPainel");
+  painel.classList.toggle("fechada", !loja.aberta);
+  document.getElementById("lojaEstado").textContent =
+    loja.aberta ? "🟢 Loja aberta" : "🔴 Loja fechada";
+  const btn = document.getElementById("btnFecharLoja");
+  btn.textContent = loja.aberta ? "🔴 Fechar loja" : "🟢 Abrir loja";
+  btn.className = "btn " + (loja.aberta ? "fechar-loja" : "abrir-loja");
+  const msgEl = document.getElementById("lojaMensagem");
+  const horEl = document.getElementById("lojaHorario");
+  if(document.activeElement !== msgEl) msgEl.value = loja.mensagem_fechado || "";
+  if(document.activeElement !== horEl) horEl.value = loja.horario_texto || "";
+  document.getElementById("lojaUltima").textContent = loja.alterado_em
+    ? "Última mudança: " + (loja.aberta ? "abriu" : "fechou") + " em " +
+      new Date(loja.alterado_em).toLocaleString("pt-BR") +
+      (loja.alterado_por ? " (" + loja.alterado_por + ")" : "")
+    : "Abertura/fechamento é manual, aqui no caixa.";
+}
+async function carregarLoja(){
+  try{
+    const r = await fetch("/api/loja"); const d = await r.json();
+    if(d.ok) renderLoja(d.loja);
+  }catch(e){ /* mantém a tela; tenta no próximo polling */ }
+}
+async function salvarLoja(aberta){
+  const corpo = {
+    mensagem_fechado: document.getElementById("lojaMensagem").value.trim(),
+    horario_texto: document.getElementById("lojaHorario").value.trim(),
+    alterado_por: "caixa"
+  };
+  if(aberta !== null) corpo.aberta = aberta;
+  try{
+    const r = await fetch("/api/config/loja", {method:"POST",
+      headers:{"Content-Type":"application/json"}, body:JSON.stringify(corpo)});
+    const d = await r.json();
+    if(d.ok){
+      renderLoja(d.loja);
+      msg(aberta === null ? "Mensagem da loja salva."
+        : d.loja.aberta ? "🟢 Loja aberta! O cardápio já aceita pedidos."
+                        : "🔴 Loja fechada. O cardápio já está avisando os clientes.");
+    }else msg(d.erro || "Erro ao salvar a loja.");
+  }catch(e){ msg("Erro ao salvar a loja. Tente de novo."); }
+}
+document.getElementById("btnFecharLoja").onclick = () =>
+  salvarLoja(!(lojaAtual && lojaAtual.aberta));
+document.getElementById("btnSalvarLoja").onclick = () => salvarLoja(null);
+
+function mostrar(aba){
+  if(aba === "ajustes") aba = "pagamentos";
+  document.getElementById("secPedidos").style.display = aba==="pedidos" ? "" : "none";
+  document.getElementById("secEstoque").style.display = aba==="estoque" ? "" : "none";
+  document.getElementById("secPagamentos").style.display = aba==="pagamentos" ? "" : "none";
+  document.getElementById("tabPedidos").classList.toggle("ativo", aba==="pedidos");
+  document.getElementById("tabEstoque").classList.toggle("ativo", aba==="estoque");
+  document.getElementById("tabPagamentos").classList.toggle("ativo", aba==="pagamentos");
+  if(aba==="estoque") carregarProdutos();
+  if(aba==="pagamentos"){ carregarConfigPix(); carregarConfigMp(); }
+}
+
+/* ---------- Mercado Pago: configuração (aba Pagamentos) ---------- */
+const mpParcelasSel = document.getElementById("mpParcelas");
+for(let i=1;mpParcelasSel.tagName==="SELECT" && i<=12;i++){
+  const op = document.createElement("option");
+  op.value = i; op.textContent = i === 1 ? "1x (à vista)" : "até " + i + "x";
+  mpParcelasSel.appendChild(op);
+}
+function mostrarMsgBloco(id, texto, ok){
+  const m = document.getElementById(id); if(!m) return;
+  m.textContent = texto || "";
+  m.className = "msg " + (ok === false ? "erro" : "ok");
+  m.style.display = texto ? "block" : "none";
+}
+function mpMsg(t){ mostrarMsgBloco("mpMsg", t, !/^(⚠️|Erro|Não|Token removido)/.test(t||"")); }
+function atualizarInfoWebhook(){
+  const url = (document.getElementById("mpUrlPublica").value.trim().replace(/\/+$/,"") || location.origin);
+  document.getElementById("mpWebhookInfo").textContent =
+    "Com URL pública HTTPS o webhook confirma o cartão sozinho (cadastre também no painel do Mercado Pago, evento Pagamentos).";
+  document.getElementById("mpWebhookUrl").value = url + "/webhook/mercadopago";
+  document.getElementById("mpRetornoUrl").value = url + "/pagamento/retorno/sucesso";
+}
+async function copiarCampo(id){
+  const el = document.getElementById(id);
+  try{ await navigator.clipboard.writeText(el.value); }
+  catch(e){ el.select(); document.execCommand("copy"); }
+  mpMsg("✅ Endereço copiado! Cole lá no Mercado Pago.");
+}
+/* ---------- Pix direto: bloco verde separado ---------- */
+function pixMsg(t){ mostrarMsgBloco("pixMsg", t, !/^(Não|Erro)/.test(t||"")); }
+async function carregarConfigPix(){
+  try{
+    const r = await fetch("/api/config/pix"); const d = await r.json();
+    if(!d.ok) return;
+    document.getElementById("pixChave").value = d.config.chave || "";
+    document.getElementById("pixNome").value = d.config.nome || "";
+    document.getElementById("pixCidade").value = d.config.cidade || "";
+    pixMsg(d.config.configurado
+      ? "💚 Pix direto ativo: o cliente já recebe QR + copia e cola no cardápio."
+      : "Pix direto ainda não configurado: por enquanto o Pix é presencial no caixa/retirada/entrega.");
+  }catch(e){ pixMsg("Não consegui carregar o Pix agora."); }
+}
+document.getElementById("formPix").addEventListener("submit", async ev => {
+  ev.preventDefault();
+  const r = await fetch("/api/config/pix", {method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({chave:document.getElementById("pixChave").value.trim(),
+      nome:document.getElementById("pixNome").value.trim(),
+      cidade:document.getElementById("pixCidade").value.trim()})});
+  const d = await r.json();
+  pixMsg(d.ok ? "Pix salvo! 💚 (O Mercado Pago não foi mexido.)" : (d.erro || "Erro ao salvar o Pix."));
+  if(d.ok) carregarConfigPix();
+});
+document.getElementById("mpUrlPublica").addEventListener("input", atualizarInfoWebhook);
+async function carregarConfigMp(){
+  try{
+    const r = await fetch("/api/config/mercadopago"); const d = await r.json();
+    if(!d.ok) return;
+    const c = d.config;
+    document.getElementById("mpAtivo").checked = !!c.ativo;
+    document.getElementById("mpStatus").textContent = c.configurado
+      ? "— ✅ ativo no cardápio" : (c.ativo ? "— falta o Access Token" : "— desligado");
+    const tokenInput = document.getElementById("mpAccessToken");
+    tokenInput.value = "";
+    tokenInput.placeholder = "Cole aqui o token da sua conta";
+    document.getElementById("tokenAtual").textContent = c.tem_access_token
+      ? "Token já salvo: " + c.access_token_mascarado + " (deixe em branco pra manter)"
+      : "Nenhum token salvo ainda. Sem token, só o Pix funciona.";
+    document.getElementById("btnRemoverToken").hidden = !c.tem_access_token;
+    document.getElementById("mpPublicKey").value = c.public_key || "";
+    document.getElementById("mpNomeLoja").value = c.nome_loja || "";
+    document.getElementById("mpUrlPublica").value = c.url_publica || "";
+    document.getElementById("mpModo").value = c.modo || "teste";
+    document.getElementById("mpCredito").checked = !!c.metodos.credito;
+    document.getElementById("mpDebito").checked = !!c.metodos.debito;
+    mpParcelasSel.value = String(c.parcelas_max || 12);
+    document.getElementById("mpTaxaDebito").value = String(c.taxa_debito_percent ?? "").replace(".", ",");
+    document.getElementById("mpTaxaCredito").value = String(c.taxa_credito_1x_percent ?? "").replace(".", ",");
+    document.getElementById("mpTaxaParcela").value = String(c.taxa_credito_parcela_extra_percent ?? "").replace(".", ",");
+    atualizarInfoWebhook();
+  }catch(e){ mpMsg("Não consegui carregar a configuração agora."); }
+}
+function corpoConfigMp(){
+  return {
+    ativo: document.getElementById("mpAtivo").checked,
+    access_token: document.getElementById("mpAccessToken").value.trim(),
+    public_key: document.getElementById("mpPublicKey").value.trim(),
+    nome_loja: document.getElementById("mpNomeLoja").value.trim(),
+    url_publica: document.getElementById("mpUrlPublica").value.trim(),
+    modo: document.getElementById("mpModo").value,
+    metodos: { credito: document.getElementById("mpCredito").checked,
+               debito: document.getElementById("mpDebito").checked },
+    parcelas_max: Number(mpParcelasSel.value),
+    taxa_debito_percent: document.getElementById("mpTaxaDebito").value,
+    taxa_credito_1x_percent: document.getElementById("mpTaxaCredito").value,
+    taxa_credito_parcela_extra_percent: document.getElementById("mpTaxaParcela").value,
+  };
+}
+document.getElementById("formMercadoPago").addEventListener("submit", async ev => {
+  ev.preventDefault();
+  const r = await fetch("/api/config/mercadopago", {method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify(corpoConfigMp())});
+  const d = await r.json();
+  mpMsg(d.ok ? (d.config.configurado
+      ? "Mercado Pago salvo! 💳 Cartão ativo — já aparece no cardápio. (O Pix não foi mexido.)"
+      : "Mercado Pago salvo! 💳 Desligado: o cartão online não aparece no cardápio.")
+    : (d.erro || "Erro ao salvar."));
+  if(d.ok) carregarConfigMp();
+});
+document.getElementById("btnTestarMp").addEventListener("click", async () => {
+  mpMsg("Testando credencial no Mercado Pago (sem criar cobrança)…");
+  const r = await fetch("/api/config/mercadopago/testar", {method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({access_token:document.getElementById("mpAccessToken").value.trim()})});
+  const d = await r.json();
+  mpMsg(d.ok ? "✅ " + d.mensagem : "⚠️ " + (d.erro || "Credencial recusada."));
+});
+document.getElementById("btnRemoverToken").addEventListener("click", async () => {
+  const corpo = corpoConfigMp(); corpo.remover_token = true; corpo.ativo = false;
+  const r = await fetch("/api/config/mercadopago", {method:"POST",
+    headers:{"Content-Type":"application/json"}, body:JSON.stringify(corpo)});
+  const d = await r.json();
+  mpMsg(d.ok ? "Token removido e Mercado Pago desligado." : (d.erro || "Erro."));
+  if(d.ok) carregarConfigMp();
+});
+
+function msg(t){ document.getElementById("msg").textContent = t || ""; }
+
+async function carregarStatus(){
+  try{
+    const r = await fetch("/api/status"); const d = await r.json();
+    document.getElementById("avisoDemo").style.display = d.demonstracao ? "block" : "none";
+  }catch(e){}
+}
+
+function enderecoTexto(e){
+  if(!e || !Object.keys(e).length) return "";
+  const partes = [e.rua||e.logradouro, e.numero, e.complemento, e.bairro, e.cidade, e.uf, e.cep ? "CEP "+e.cep : ""].filter(Boolean);
+  return partes.join(", ");
+}
+
+function cardPedido(p){
+  const itens = p.itens.map(i => {
+    const ads = (i.adicionais||[]).map(a => "+ " + esc(a.nome)).join(", ");
+    return `<li><strong>${i.quantidade}x ${esc(i.nome)}</strong> — ${fmt(i.subtotal)}`
+      + (ads ? `<br><span class="muted">${ads}</span>` : "")
+      + (i.observacao ? `<br><span class="muted">Obs.: ${esc(i.observacao)}</span>` : "") + "</li>";
+  }).join("");
+  const prox = PROXIMO[p.status];
+  const troco = p.pagamento && p.pagamento.troco_para ? ` (troco para ${fmt(p.pagamento.troco_para)})` : "";
+  const podeCancelar = !["finalizado","entregue","cancelado"].includes(p.status);
+  return `<article class="pedido ${p.status==="novo"?"novo":""} ${p.status==="cancelado"?"cancelado":""}">
+    <div class="pedido-topo">
+      <span class="numero">#${p.numero}</span>
+      <span class="hora">${p.criado_em ? "🕐 " + hora(p.criado_em) : ""}</span>
+    </div>
+    <div class="tags">
+      <span class="tag tipo">${TIPOS[p.tipo]||esc(p.tipo)}</span>
+      <span class="tag status">${esc(STATUS_ROTULO[p.status]||p.status)}</span>
+      ${p.mesa ? `<span class="tag tipo">Mesa ${esc(p.mesa)}</span>` : ""}
+      ${tagImpressao(p)}
+      ${seloPagamento(p)}
+      ${tagMercadoPago(p)}
+    </div>
+    ${p.cliente ? `<p class="cliente">👤 ${esc(p.cliente)}</p>` : ""}
+    ${telefoneHtml(p)}
+    ${p.tipo==="entrega" ? `<p class="endereco">📍 ${esc(enderecoTexto(p.endereco))}</p>` : ""}
+    <ul class="itens">${itens}</ul>
+    <div class="rodape-pedido">
+      <span class="pagamento">💳 ${PAGS[p.pagamento?.forma]||esc(p.pagamento?.forma||"")}${troco}${p.pagamento?.forma==="mercadopago" ? "<br>"+textoMercadoPago(p)+(p.pagamento?.taxa_valor ? "<br>cliente pagou "+fmt(p.pagamento.total_cliente)+" (taxa incluída)" : "") : p.pagamento?.modo==="direto" ? "<br>Pix direto na sua conta" : "<br>no caixa/retirada/entrega"}</span>
+      <span class="total">${fmt(p.total)}</span>
+    </div>
+    ${conferenciaPagamento(p)}
+    ${linhaEntregador(p)}
+    <div class="acoes">
+      ${prox ? `<button class="btn gold" type="button" onclick="mudarStatus(this,'${p.id}','${prox[0]}')">${prox[1]}</button>` : ""}
+      <button class="btn" type="button" onclick="imprimirPedido('${p.id}')">🖨️ ${impressaoDe(p).status === "impresso" ? "Reimprimir notinha" : "Imprimir notinha"}</button>
+      ${podeCancelar ? `<button class="btn danger" type="button" onclick="mudarStatus(this,'${p.id}','cancelado')">Cancelar</button>` : ""}
+    </div>
+  </article>`;
+}
+
+function coluna(titulo, pedidos, classe){
+  return `<section class="coluna ${classe||""}">
+    <h3>${titulo} <span class="contagem">${pedidos.length}</span></h3>
+    <div class="lista-coluna">
+      ${pedidos.length ? pedidos.map(cardPedido).join("") : '<div class="vazio">Nenhum pedido aqui</div>'}
+    </div>
+  </section>`;
+}
+
+/* ---------- impressão das notinhas + fila ---------- */
+let pedidosCache = [];
+let pedidosConhecidos = null;  /* null = primeira carga: fila antiga não imprime sozinha */
+const chkAuto = document.getElementById("chkAutoImprimir");
+const selLargura = document.getElementById("selLargura");
+chkAuto.checked = localStorage.getItem("caixa_imprimir_auto") !== "0";
+selLargura.value = localStorage.getItem("caixa_papel_mm") === "58" ? "58" : "80";
+chkAuto.addEventListener("change", () =>
+  localStorage.setItem("caixa_imprimir_auto", chkAuto.checked ? "1" : "0"));
+selLargura.addEventListener("change", () =>
+  localStorage.setItem("caixa_papel_mm", selLargura.value));
+
+function impressaoDe(p){
+  const imp = p.impressao || {};
+  return {status: imp.status || "pendente", impresso_em: imp.impresso_em || null,
+          vezes: imp.vezes || 0};
+}
+function tagImpressao(p){
+  if(p.status === "cancelado") return "";
+  return impressaoDe(p).status === "impresso"
+    ? '<span class="tag impressao-ok">🖨️ notinha impressa</span>'
+    : '<span class="tag impressao-pendente">🖨️ na fila de impressão</span>';
+}
+function notinhaHtml(p){
+  const itens = p.itens.map(i => {
+    const ads = (i.adicionais||[]).map(a => `<div>&nbsp;&nbsp;+ ${esc(a.nome)}</div>`).join("");
+    const obs = i.observacao ? `<div>&nbsp;&nbsp;Obs.: ${esc(i.observacao)}</div>` : "";
+    return `<div class="linha"><span><strong>${i.quantidade}x ${esc(i.nome)}</strong></span><span>${fmt(i.subtotal)}</span></div>${ads}${obs}`;
+  }).join("");
+  const troco = p.pagamento && p.pagamento.troco_para
+    ? `<div class="linha"><span>Troco para</span><span>${fmt(p.pagamento.troco_para)}</span></div>` : "";
+  const mpLinha = p.pagamento?.forma === "mercadopago"
+    ? `<div class="linha"><span>Mercado Pago</span><span>${esc(p.pagamento_status || "aguardando")}${p.pagamento_mp?.parcelas ? " · " + p.pagamento_mp.parcelas + "x" : ""}</span></div>` : "";
+  const nomeEnt = p.entregador && p.entregador.nome;
+  return `<div class="notinha">
+    <h2>CARDÁPIO DIGITAL</h2>
+    <div class="num">PEDIDO #${p.numero}</div>
+    <div class="centro">${p.criado_em ? new Date(p.criado_em).toLocaleString("pt-BR") : ""}</div>
+    <hr>
+    <div><strong>${esc((TIPOS[p.tipo]||p.tipo||"").replace(/^\S+\s/, ""))}</strong>${p.mesa ? " · Mesa " + esc(p.mesa) : ""}</div>
+    ${p.cliente ? `<div>Cliente: <strong>${esc(p.cliente)}</strong></div>` : ""}
+    ${p.telefone ? `<div>Telefone: <strong>${esc(p.telefone)}</strong></div>` : ""}
+    ${p.tipo === "entrega" ? `<div>${esc(enderecoTexto(p.endereco))}</div>` : ""}
+    <hr>${itens}<hr>
+    <div class="linha total"><span>TOTAL</span><span>${fmt(p.total)}</span></div>
+    <div class="linha"><span>Pagamento</span><span>${esc(PAGS[p.pagamento?.forma] || p.pagamento?.forma || "")}</span></div>${mpLinha}
+    ${troco}
+    ${p.codigo_confirmacao ? `<hr><div class="centro">Código de confirmação</div><div class="codigo">${esc(p.codigo_confirmacao)}</div>` : ""}
+    ${nomeEnt ? `<div>Entregador: <strong>${esc(nomeEnt)}</strong></div>` : ""}
+    <hr><div class="centro">Obrigado pela preferência!</div>
+  </div>`;
+}
+let imprimindoIds = [];
+window.addEventListener("afterprint", async () => {
+  /* a tela de impressão fechou: marca como impresso no servidor.
+     Se a pessoa cancelou na tela do navegador, a notinha pode ser
+     reimpressa pelo botão no card do pedido. */
+  const ids = imprimindoIds; imprimindoIds = [];
+  for(const id of ids){
+    try{ await fetch(`/api/pedidos/${id}/impressao/marcar-impresso`, {method:"POST"}); }catch(e){}
+  }
+  if(ids.length){ ultimaAssinaturaPedidos = ""; carregarPedidos(); }
+});
+function imprimirPedidos(lista){
+  if(!lista.length){ msg("Nenhuma notinha na fila para imprimir."); return; }
+  const area = document.getElementById("areaImpressao");
+  area.className = selLargura.value === "58" ? "largura-58" : "";
+  area.innerHTML = lista.map(notinhaHtml).join("");
+  imprimindoIds = lista.map(p => p.id);
+  msg("Mandando " + lista.length + " notinha(s) para a impressora…");
+  setTimeout(() => window.print(), 60);
+}
+function imprimirPedido(id){
+  const p = pedidosCache.find(x => x.id === id);
+  if(p) imprimirPedidos([p]);
+}
+document.getElementById("btnImprimirFila").onclick = () =>
+  imprimirPedidos(pedidosCache
+    .filter(p => impressaoDe(p).status === "pendente" && p.status !== "cancelado")
+    .sort((a, b) => a.numero - b.numero));
+function renderFila(pedidos){
+  const fila = pedidos
+    .filter(p => impressaoDe(p).status === "pendente" && p.status !== "cancelado")
+    .sort((a, b) => a.numero - b.numero);
+  document.getElementById("filaContador").textContent =
+    fila.length ? `Fila: ${fila.length} notinha(s)` : "Fila vazia ✅";
+  document.getElementById("btnImprimirFila").disabled = !fila.length;
+  document.getElementById("filaLista").innerHTML = fila.map(p =>
+    `<div class="fila-item"><span><strong>#${p.numero}</strong> · ${esc(TIPOS[p.tipo]||p.tipo)}
+      · ${esc(p.cliente || "cliente")} · ${fmt(p.total)}
+      <span class="muted">${p.criado_em ? "· " + hora(p.criado_em) : ""}</span></span>
+      <button class="btn" type="button" onclick="imprimirPedido('${p.id}')">🖨️ Imprimir esta</button></div>`).join("");
+}
+
+async function carregarPedidos(){
+  const digitando = document.activeElement
+    && document.activeElement.id.startsWith("codigoPix-")
+    && document.activeElement.value;
+  if(digitando) return;
+  try{
+    const r = await fetch("/api/pedidos");
+    if(r.status === 401){ location.href = "/caixa"; return; }
+    const d = await r.json();
+    const pedidos = d.pedidos || [];
+    pedidosCache = pedidos;
+    renderFila(pedidos);
+    /* automático: só pedido que CHEGOU depois que o caixa abriu.
+       A fila que já estava guardada não imprime sozinha ao abrir —
+       fica no painel para "Imprimir fila" tudo de uma vez. */
+    if(pedidosConhecidos === null){
+      pedidosConhecidos = new Set(pedidos.map(p => p.id));
+    }else{
+      const novos = pedidos.filter(p => !pedidosConhecidos.has(p.id));
+      novos.forEach(p => pedidosConhecidos.add(p.id));
+      const paraImprimir = novos.filter(p =>
+        impressaoDe(p).status === "pendente" && p.status !== "cancelado");
+      if(chkAuto.checked && paraImprimir.length)
+        imprimirPedidos(paraImprimir.sort((a, b) => a.numero - b.numero));
+    }
+    /* só redesenha se algo mudou: o polling não pode tirar o botão
+       debaixo do dedo de quem está operando o caixa */
+    const assinatura = JSON.stringify(pedidos);
+    if(assinatura === ultimaAssinaturaPedidos) return;
+    ultimaAssinaturaPedidos = assinatura;
+
+    const por = s => pedidos.filter(p => p.status === s);
+    const finalizados = pedidos.filter(p => ["finalizado","entregue","cancelado"].includes(p.status));
+    document.getElementById("kpiNovos").textContent = por("novo").length;
+    document.getElementById("kpiPreparando").textContent = por("preparando").length;
+    document.getElementById("kpiProntos").textContent = por("pronto").length;
+    const hoje = new Date().toDateString();
+    const totalHoje = pedidos
+      .filter(p => p.status !== "cancelado" && p.pagamento_status === "aprovado" &&
+        (!p.criado_em || new Date(p.criado_em).toDateString() === hoje))
+      .reduce((soma, p) => soma + Number(p.total || 0), 0);
+    document.getElementById("kpiTotal").textContent = fmt(totalHoje);
+
+    const el = document.getElementById("listaPedidos");
+    if(!pedidos.length){
+      el.innerHTML = '<p class="muted">Nenhum pedido ainda. Quando o cliente pedir pelo cardápio, aparece aqui.</p>';
+      return;
+    }
+    el.innerHTML =
+      coluna("🆕 Novos", por("novo")) +
+      coluna("👨‍🍳 Preparando", por("preparando")) +
+      coluna("✅ Prontos", por("pronto")) +
+      (finalizados.length ? coluna("✔ Finalizados / cancelados", finalizados, "finalizados") : "");
+  }catch(e){ /* mantém a tela; tenta de novo no próximo polling */ }
+}
+
+async function mudarStatus(botao, id, status){
+  if(botao) botao.disabled = true;
+  try{
+    const r = await fetch(`/api/pedidos/${id}/status`, {method:"PATCH", headers:{"Content-Type":"application/json"}, body:JSON.stringify({status})});
+    const d = await r.json();
+    msg(d.ok ? `Pedido #${d.pedido.numero} agora está: ${STATUS_ROTULO[status]||status}` : (d.erro||"Erro ao mudar status."));
+  }catch(e){ msg("Erro ao mudar status. Tente de novo."); }
+  ultimaAssinaturaPedidos = "";
+  carregarPedidos(); carregarProdutos();
+}
+
+/* ---------- estoque: imagem, custo e lucro ---------- */
+let produtosCache = [];
+let editandoProdutoId = null;
+let imagemProdutoBase64 = null;  // foto escolhida, já reduzida no aparelho
+
+function parseValorBR(v){
+  if(typeof v === "number") return v;
+  let t = String(v ?? "").trim().replace(/R\$/g,"").replace(/\s/g,"");
+  if(!t) return 0;
+  if(t.includes(",")) t = t.replace(/\./g,"").replace(",",".");
+  const n = Number(t);
+  return isNaN(n) ? 0 : n;
+}
+function calculosProduto(preco, custo, qtd){
+  const lucroUn = preco - custo;
+  return {
+    pagar: custo * qtd,
+    lucroUn,
+    margem: preco ? lucroUn / preco * 100 : 0,
+    markup: custo ? lucroUn / custo * 100 : 0,
+    valorCusto: custo * qtd,
+    valorVenda: preco * qtd,
+    lucroPotencial: lucroUn * qtd,
+  };
+}
+function atualizarCalcProduto(){
+  const f = document.getElementById("formProduto");
+  const preco = parseValorBR(f.preco.value);
+  const custo = parseValorBR(f.custo.value);
+  const qtd = Number(f.quantidade.value || 0);
+  const c = calculosProduto(preco, custo, qtd);
+  const classe = c.lucroUn >= 0 ? "lucro-pos" : "lucro-neg";
+  document.getElementById("calcProduto").innerHTML =
+    `🧮 <strong>Calculozinho:</strong><br>` +
+    `Tem que pagar na compra: <b>${fmt(c.pagar)}</b> (${fmt(custo)} × ${qtd})<br>` +
+    `Lucro por unidade: <span class="${classe}">${fmt(c.lucroUn)}</span> ` +
+    `(margem de <b>${c.margem.toFixed(1).replace(".",",")}%</b> sobre a venda` +
+    (custo ? ` · markup de ${c.markup.toFixed(1).replace(".",",")}% sobre o custo` : "") + `)<br>` +
+    `Lucro potencial do estoque: <span class="${classe}">${fmt(c.lucroPotencial)}</span> ` +
+    `(estoque vale ${fmt(c.valorCusto)} a custo e ${fmt(c.valorVenda)} a venda)`;
+}
+["preco","custo","quantidade"].forEach(nome => {
+  document.querySelector(`#formProduto [name="${nome}"]`)
+    .addEventListener("input", atualizarCalcProduto);
+});
+
+/* imagem: prévia + redução no aparelho (máx. 800px, jpeg) antes de enviar */
+document.getElementById("prodFotoInput").addEventListener("change", ev => {
+  const arquivo = ev.target.files && ev.target.files[0];
+  if(!arquivo) return;
+  if(!/^image\/(jpeg|png|webp)$/.test(arquivo.type)){
+    msg("Escolha uma imagem jpg, png ou webp."); ev.target.value = ""; return;
+  }
+  const img = new Image();
+  img.onload = () => {
+    const escala = Math.min(1, 800 / Math.max(img.width, img.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(img.width * escala);
+    canvas.height = Math.round(img.height * escala);
+    canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+    imagemProdutoBase64 = canvas.toDataURL("image/jpeg", 0.85);
+    document.getElementById("prodFotoPreview").src = imagemProdutoBase64;
+    URL.revokeObjectURL(img.src);
+  };
+  img.onerror = () => msg("Não consegui ler essa imagem. Tente outra.");
+  img.src = URL.createObjectURL(arquivo);
+});
+
+function mostrarMsgEstoque(texto, ok){
+  const m = document.getElementById("msgEstoque"); if(!m) return;
+  m.textContent = texto || "";
+  m.className = "msg " + (ok ? "ok" : "erro");
+  m.style.display = texto ? "block" : "none";
+}
+async function carregarProdutos(){
+  try{
+    const r = await fetch("/api/produtos"); const d = await r.json();
+    produtosCache = d.produtos || [];
+    const resumo = d.resumo || {};
+    document.getElementById("estInvestido").textContent = fmt(resumo.total_investido);
+    document.getElementById("estVenda").textContent = fmt(resumo.valor_total_venda);
+    document.getElementById("estLucro").textContent = fmt(resumo.lucro_potencial_total);
+    const alertas = produtosCache.filter(p => p.esgotado || p.estoque_baixo);
+    document.getElementById("alertasEstoque").innerHTML = alertas.length
+      ? `<div class="anti-calote">⚠️ <b>Precisa abastecer:</b> ${alertas.map(p =>
+          esc(p.nome) + (p.esgotado ? " (ESGOTADO)" : " (só " + p.quantidade + ")")).join(" · ")}</div>`
+      : "";
+    const el = document.getElementById("listaProdutos");
+    if(!produtosCache.length){
+      el.innerHTML = '<p class="ajuda" style="font-size:17px">Nenhum produto ainda. Adicione abaixo ou rode: python seed.py</p>';
+      return;
+    }
+    el.innerHTML = produtosCache.map(p => {
+      const c = p.calculos || calculosProduto(p.preco, p.custo||0, p.quantidade);
+      const classe = p.esgotado ? "esgotado" : p.estoque_baixo ? "baixo" : "";
+      const selo = p.controla_estoque === false ? ""
+        : p.esgotado ? '<span class="selo-estoque esgotado">❌ ESGOTADO</span>'
+        : p.estoque_baixo ? '<span class="selo-estoque baixo">⚠️ ESTOQUE BAIXO</span>' : "";
+      return `<div class="estoque-linha ${classe}">
+      <div class="estoque-topo">
+        <img src="${esc(p.imagem_url||"/static/img/capa.jpg")}" alt="">
+        <div style="flex:1"><b style="font-size:20px">${esc(p.nome)}</b> ${selo}
+        ${p.ativo===false?' <span class="selo-estoque esgotado">🚫 fora do cardápio</span>':""}<br>
+        <span style="color:#c9b48d">${esc(p.categoria)} · ${esc(p.embalagem || "")}</span><br>
+        ${p.controla_estoque !== false ? `<span style="color:#c9b48d">🏭 ${esc(p.fornecedor || "Sem fornecedor")} ·
+          mínimo ${p.estoque_minimo||0} · meta ${p.estoque_meta > p.estoque_minimo ? p.estoque_meta : "automática"}</span><br>` : ""}
+        ${p.controla_estoque !== false
+          ? `<span class="estoque-qtd ${p.quantidade <= 0 ? "zero" : ""}">${p.quantidade} unidades</span>
+             ${p.caixas_aproximadas !== null && p.caixas_aproximadas !== undefined
+               ? `<span style="color:#c9b48d">(≈ ${String(p.caixas_aproximadas).replace(".", ",")} caixa(s) de ${p.unidades_por_caixa})</span>` : ""}
+             ${p.estoque_disponivel !== null && p.estoque_disponivel !== undefined && p.estoque_disponivel !== p.quantidade
+               ? `<br><span style="color:#f2d492">${p.estoque_disponivel} livres pra vender (resto reservado em pedido aguardando)</span>` : ""}`
+          : '<span style="color:#c9b48d">Sem controle de estoque — abasteça pra começar a controlar.</span>'}
+        <br><span style="color:#c9b48d">Venda <b style="color:#7dd87d">${fmt(p.preco)}</b> · custo ${fmt(p.custo||0)} ·
+          lucro/un. <span class="${c.lucro_unidade >= 0 ? "lucro-pos" : "lucro-neg"}">${fmt(c.lucro_unidade)}</span>
+          (margem ${Number(c.margem_percentual||0).toFixed(1).replace(".",",")}%)</span>
+        </div>
+      </div>
+      <div class="estoque-acoes">
+        <div class="bloco">
+          <label>Quantas caixas entraram?</label>
+          <input type="number" min="1" value="1" id="caixas-${p.id}">
+          <label>Unidades por caixa</label>
+          <input type="number" min="1" value="${p.unidades_por_caixa||1}" id="por-caixa-${p.id}">
+          <button class="btn-caixa" type="button" onclick="movimentarEstoque('${p.id}','caixa')">📦 Entrar caixa(s)</button>
+        </div>
+        <div class="bloco">
+          <label>Unidades avulsas (+ entra / − sai)</label>
+          <input type="number" value="1" id="unidades-${p.id}">
+          <button class="btn-unidade" type="button" onclick="movimentarEstoque('${p.id}','unidades')">Somar / tirar unidades</button>
+          <button class="btn-ajuste" type="button" onclick="ajustarEstoqueContagem('${p.id}')">✏️ Corrigir contagem</button>
+          <button class="btn-ajuste" type="button" onclick="configurarEstoque('${p.id}')">⚙️ Mínimo, meta e fornecedor</button>
+          <button class="btn-ajuste" type="button" onclick="editarProduto('${p.id}')">✏️ Editar produto (foto, preço, custo)</button>
+          <button class="btn-ajuste" type="button" onclick="alternarAtivo('${p.id}', ${p.ativo===false})">${p.ativo===false?"👁️ Mostrar no cardápio":"🚫 Tirar do cardápio"}</button>
+        </div>
+      </div>
+    </div>`;
+    }).join("");
+  }catch(e){}
+}
+async function movimentarEstoque(id, tipo){
+  const corpo = tipo === "caixa"
+    ? {tipo, quantidade:Number(document.getElementById("caixas-" + id).value || 0),
+       unidades_por_caixa:Number(document.getElementById("por-caixa-" + id).value || 1)}
+    : {tipo, quantidade:Number(document.getElementById("unidades-" + id).value || 0)};
+  const r = await fetch(`/api/produtos/${id}/estoque`, {method:"POST",
+    headers:{"Content-Type":"application/json"}, body:JSON.stringify(corpo)});
+  const d = await r.json();
+  mostrarMsgEstoque(d.ok ? "✅ " + d.mensagem : (d.erro || "Erro no ajuste."), d.ok);
+  if(d.ok) carregarProdutos();
+}
+async function ajustarEstoqueContagem(id){
+  const prod = produtosCache.find(x => x.id === id) || {};
+  const novo = prompt("Quantas unidades de " + (prod.nome || "produto") + " tem de verdade agora?", prod.quantidade ?? 0);
+  if(novo === null) return;
+  const r = await fetch(`/api/produtos/${id}/estoque`, {method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({tipo:"ajuste", quantidade:Number(novo)})});
+  const d = await r.json();
+  mostrarMsgEstoque(d.ok ? "✅ " + d.mensagem : (d.erro || "Erro no ajuste."), d.ok);
+  if(d.ok) carregarProdutos();
+}
+async function configurarEstoque(id){
+  const p = produtosCache.find(x => x.id === id) || {};
+  const minimo = prompt("Avisar e entrar na lista de compra quando baixar de quantas unidades?", p.estoque_minimo ?? 5);
+  if(minimo === null) return;
+  const meta = prompt("Meta: abastecer até quantas unidades? (0 = automático: mínimo + 1 caixa)", p.estoque_meta ?? 0);
+  if(meta === null) return;
+  const fornecedor = prompt("Fornecedor deste produto (pra lista de compra):", p.fornecedor || "");
+  if(fornecedor === null) return;
+  const whats = prompt("WhatsApp do fornecedor, com DDD (pode deixar vazio):", p.fornecedor_whatsapp || "");
+  if(whats === null) return;
+  const r = await fetch(`/api/produtos/${id}`, {method:"PATCH",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({estoque_minimo:Number(minimo), estoque_meta:Number(meta),
+      fornecedor, fornecedor_whatsapp:whats, controla_estoque:true})});
+  const d = await r.json();
+  mostrarMsgEstoque(d.ok ? "✅ Mínimo, meta e fornecedor salvos!" : (d.erro || "Erro ao salvar."), d.ok);
+  if(d.ok) carregarProdutos();
+}
+
+async function ajustar(id, acao){
+  const prod = produtosCache.find(x => x.id === id) || {};
+  let corpo;
+  if(acao === "caixa"){
+    const caixas = prompt(`Quantas caixas/fardos de ${prod.nome || "produto"} entraram?`, "1");
+    if(caixas === null) return;
+    const porCaixa = prompt("Unidades por caixa/fardo (confira na embalagem):",
+      prod.unidades_por_caixa || 1);
+    if(porCaixa === null) return;
+    corpo = {tipo:"caixa", quantidade:Number(caixas),
+             unidades_por_caixa:Number(porCaixa)};
+  }else{
+    const rotulo = {entrada:"Unidades que ENTRARAM:", saida:"Unidades que SAÍRAM:", ajuste:"Quantidade final em estoque (unidades):"}[acao];
+    const valor = prompt(rotulo);
+    if(valor === null) return;
+    corpo = {acao, quantidade:Number(valor)};
+  }
+  const r = await fetch(`/api/produtos/${id}/estoque`, {method:"POST", headers:{"Content-Type":"application/json"},
+    body:JSON.stringify(corpo)});
+  const d = await r.json();
+  msg(d.ok ? (d.mensagem || `Estoque de ${d.produto.nome}: ${d.produto.quantidade}`) : (d.erro||"Erro no ajuste."));
+  carregarProdutos();
+}
+
+function editarProduto(id){
+  const p = produtosCache.find(x => x.id === id);
+  if(!p) return;
+  editandoProdutoId = id;
+  imagemProdutoBase64 = null;
+  const f = document.getElementById("formProduto");
+  f.nome.value = p.nome || "";
+  f.categoria.value = p.categoria || "";
+  f.descricao.value = p.descricao || "";
+  f.preco.value = String(p.preco ?? "").replace(".", ",");
+  f.custo.value = String(p.custo ?? 0).replace(".", ",");
+  f.quantidade.value = p.quantidade ?? 0;
+  f.estoque_minimo.value = p.estoque_minimo ?? 0;
+  f.estoque_meta.value = p.estoque_meta ?? 0;
+  f.unidades_por_caixa.value = p.unidades_por_caixa ?? 1;
+  f.embalagem.value = p.embalagem || "";
+  f.fornecedor.value = p.fornecedor || "";
+  f.fornecedor_whatsapp.value = p.fornecedor_whatsapp || "";
+  document.getElementById("prodControla").checked = p.controla_estoque !== false;
+  document.getElementById("prodAtivo").checked = p.ativo !== false;
+  document.getElementById("prodFotoPreview").src = p.imagem_url || "/static/img/capa.jpg";
+  document.getElementById("btnSalvarProduto").textContent = "💾 Salvar alterações";
+  document.getElementById("btnCancelarEdicao").hidden = false;
+  atualizarCalcProduto();
+  f.scrollIntoView({behavior:"smooth", block:"start"});
+  msg(`Editando ${p.nome}. Troque a foto, preço ou custo e salve — o cardápio atualiza junto.`);
+}
+
+function limparFormProduto(){
+  editandoProdutoId = null;
+  imagemProdutoBase64 = null;
+  const f = document.getElementById("formProduto");
+  f.reset();
+  document.getElementById("prodAtivo").checked = true;
+  document.getElementById("prodControla").checked = true;
+  document.getElementById("prodFotoPreview").src = "/static/img/capa.jpg";
+  document.getElementById("btnSalvarProduto").textContent = "➕ Adicionar ao cardápio";
+  document.getElementById("btnCancelarEdicao").hidden = true;
+  atualizarCalcProduto();
+}
+document.getElementById("btnCancelarEdicao").addEventListener("click", limparFormProduto);
+
+async function alternarAtivo(id, ativar){
+  const r = await fetch(`/api/produtos/${id}`, {method:"PATCH",
+    headers:{"Content-Type":"application/json"}, body:JSON.stringify({ativo:ativar})});
+  const d = await r.json();
+  msg(d.ok ? (ativar ? `${d.produto.nome} voltou para o cardápio.`
+                     : `${d.produto.nome} saiu do cardápio (continua no estoque).`)
+           : (d.erro || "Erro ao atualizar."));
+  carregarProdutos();
+}
+
+document.getElementById("formProduto").addEventListener("submit", async ev => {
+  ev.preventDefault();
+  const f = new FormData(ev.target);
+  const corpo = {nome:f.get("nome"), categoria:f.get("categoria")||"Geral",
+    descricao:f.get("descricao")||"",
+    preco:parseValorBR(f.get("preco")), custo:parseValorBR(f.get("custo")),
+    quantidade:Number(f.get("quantidade")||0),
+    estoque_minimo:Number(f.get("estoque_minimo")||0),
+    estoque_meta:Number(f.get("estoque_meta")||0),
+    unidades_por_caixa:Math.max(1, Number(f.get("unidades_por_caixa")||1)),
+    embalagem:f.get("embalagem")||"Unidade avulsa (sem caixa)",
+    fornecedor:f.get("fornecedor")||"",
+    fornecedor_whatsapp:f.get("fornecedor_whatsapp")||"",
+    controla_estoque:document.getElementById("prodControla").checked,
+    ativo:document.getElementById("prodAtivo").checked};
+  if(imagemProdutoBase64) corpo.imagem_base64 = imagemProdutoBase64;
+  const url = editandoProdutoId ? `/api/produtos/${editandoProdutoId}` : "/api/produtos";
+  const r = await fetch(url, {method:editandoProdutoId ? "PATCH" : "POST",
+    headers:{"Content-Type":"application/json"}, body:JSON.stringify(corpo)});
+  const d = await r.json();
+  if(d.ok){
+    msg(editandoProdutoId
+      ? `Produto atualizado: ${d.produto.nome} — já refletiu no cardápio.`
+      : `Produto adicionado: ${d.produto.nome} — já aparece no cardápio.`);
+    limparFormProduto();
+  }else{
+    msg(d.erro || "Erro ao salvar o produto.");
+  }
+  carregarProdutos();
+});
+atualizarCalcProduto();
+
+/* ---------- lista de compra do fornecedor ---------- */
+let listaCompraAtual = null, chaveEntradaCompra = "";
+function novaChaveEntrada(){
+  chaveEntradaCompra = (window.crypto && crypto.randomUUID)
+    ? crypto.randomUUID()
+    : "compra-" + Date.now() + "-" + Math.random().toString(36).slice(2);
+}
+async function carregarListaCompra(fornecedor){
+  const url = "/api/caixa/lista-compra"
+    + (fornecedor ? "?fornecedor=" + encodeURIComponent(fornecedor) : "");
+  const r = await fetch(url); const d = await r.json();
+  listaCompraAtual = d; novaChaveEntrada();
+  const caixa = document.getElementById("listaCompra");
+  const opcoes = ['<option value="">Todos os fornecedores</option>']
+    .concat((d.fornecedores || []).map(f =>
+      `<option value="${esc(f)}" ${f === fornecedor ? "selected" : ""}>${esc(f)}</option>`)).join("");
+  let html = `<h3>🛒 Lista de compra — ${esc(d.data)}</h3>
+    <label class="campo">Mostrar lista de qual fornecedor?
+    <select onchange="carregarListaCompra(this.value)">${opcoes}</select></label>`;
+  if(!d.grupos || !d.grupos.length){
+    html += `<div class="compra-grupo"><h3>✅ Nada pra comprar agora</h3>
+      <p>Estoque acima do mínimo. Quando zerar ou baixar, aparece aqui sozinho. 🍔</p></div>`;
+    caixa.innerHTML = html; return;
+  }
+  html += d.grupos.map((g, gi) => {
+    const q = "?fornecedor=" + encodeURIComponent(g.fornecedor);
+    return `<div class="compra-grupo">
+      <h3>🏭 ${esc(g.fornecedor)}</h3>
+      <p class="ajuda" style="font-size:16px">${g.itens.length} produto(s) · ${g.total_caixas} caixa(s) · ${g.total_unidades} unidades no total</p>
+      ${g.itens.map(i => `<div class="compra-item">
+        <b style="font-size:20px">${esc(i.nome)}</b>
+        ${i.situacao === "zerado" ? '<span class="selo-estoque esgotado">❌ ESGOTADO</span>' : '<span class="selo-estoque baixo">⚠️ ESTOQUE BAIXO</span>'}<br>
+        Tem <b>${i.estoque_disponivel}</b> · meta <b>${i.estoque_meta}</b> · falta <b>${i.falta_unidades}</b> unidades<br>
+        <span class="comprar">Comprar ${i.caixas_sugeridas} caixa(s)</span>
+        (${i.unidades_por_caixa} un. por caixa = ${i.unidades_sugeridas} un.)<br>
+        <label style="display:inline-block;margin:8px 6px 0 0">Caixas que chegaram:</label>
+        <input type="number" min="0" value="${i.caixas_sugeridas}" id="compra-${i.produto_id}">
+      </div>`).join("")}
+      <div class="compra-acoes">
+        <button class="btn-copiar" type="button" onclick="copiarLista(${gi})">📋 Copiar lista</button>
+        ${g.whatsapp_link
+          ? `<a class="btn-whats" href="${g.whatsapp_link}" target="_blank" rel="noopener">💬 WhatsApp do fornecedor</a>`
+          : `<button class="btn-whats" type="button" onclick="alert('Cadastre o WhatsApp deste fornecedor no produto (botão Mínimo, meta e fornecedor) pra abrir a conversa com a lista pronta.')">💬 WhatsApp do fornecedor</button>`}
+        <a class="btn-imprimir-lista" href="/caixa/lista-compra${q}" target="_blank" rel="noopener">🖨️ Imprimir lista</a>
+        <a class="btn-imprimir-lista" href="/caixa/lista-compra.pdf${q}">⬇️ Baixar PDF</a>
+        <a class="btn-imprimir-lista" href="/caixa/lista-compra.txt${q}">⬇️ Baixar texto</a>
+        <span></span>
+        <button class="btn-entrada" type="button" id="btnEntrada-${gi}" onclick="darEntradaCompra(${gi})">✅ Chegou a compra: dar entrada no estoque</button>
+      </div>
+      <p class="ajuda">Confira as caixas que chegaram em cada item antes de dar entrada. Apertar duas vezes não soma de novo.</p>
+    </div>`;
+  }).join("");
+  caixa.innerHTML = html;
+  caixa.scrollIntoView({behavior:"smooth", block:"start"});
+}
+async function copiarLista(gi){
+  const texto = listaCompraAtual.grupos[gi].texto;
+  try{ await navigator.clipboard.writeText(texto); }
+  catch(e){
+    const area = document.createElement("textarea");
+    area.value = texto; document.body.appendChild(area);
+    area.select(); document.execCommand("copy"); area.remove();
+  }
+  mostrarMsgEstoque("✅ Lista copiada! Cole no WhatsApp do fornecedor.", true);
+}
+async function darEntradaCompra(gi){
+  const grupo = listaCompraAtual.grupos[gi];
+  const itens = grupo.itens.map(i => ({
+    produto_id: i.produto_id,
+    caixas: Number((document.getElementById("compra-" + i.produto_id) || {}).value || 0)}));
+  if(!itens.some(i => i.caixas > 0)){ alert("Informe quantas caixas chegaram em pelo menos um item."); return; }
+  if(!confirm("Dar entrada dessas caixas no estoque?")) return;
+  const btn = document.getElementById("btnEntrada-" + gi);
+  if(btn) btn.disabled = true;
+  const r = await fetch("/api/caixa/lista-compra/entrada", {method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({chave_idempotencia: chaveEntradaCompra + "-" + grupo.chave, itens})});
+  const d = await r.json();
+  mostrarMsgEstoque(d.ok ? d.mensagem : (d.erro || "Erro na entrada."), d.ok);
+  if(d.ok){ await carregarProdutos(); await carregarListaCompra(); }
+  else if(btn) btn.disabled = false;
+}
+/* ---------- nota fiscal de entrada (XML NF-e / PDF DANFE) ---------- */
+let notaAtual = null;        // {token, nota, produtos, ja_importada}
+let notaItens = [];          // itens em conferência (editáveis)
+let notaSemImagemFila = [];  // produtos sem foto depois de confirmar
+
+document.getElementById("notaArquivo").addEventListener("change", async ev => {
+  const arquivo = ev.target.files && ev.target.files[0];
+  ev.target.value = "";
+  if(!arquivo) return;
+  const btn = document.getElementById("btnNotaEntrada");
+  btn.disabled = true; btn.textContent = "⏳ Lendo a nota…";
+  try{
+    const form = new FormData(); form.append("arquivo", arquivo);
+    const r = await fetch("/api/dono/nota-entrada/ler", {method:"POST", body:form});
+    const d = await r.json();
+    if(!d.ok){ mostrarMsgEstoque("❌ " + (d.erro || "Não consegui ler essa nota."), false); return; }
+    notaAtual = d;
+    notaItens = (d.nota.itens || []).map(i => ({...i, incluir:true,
+      produto_id: i.sugestao_produto_id || "",
+      preco_venda: precoSugeridoNota(i.sugestao_produto_id)}));
+    mostrarMsgEstoque("", true);
+    renderNotaConferencia();
+  }catch(e){ mostrarMsgEstoque("❌ Erro ao enviar a nota. Tente de novo.", false); }
+  finally{ btn.disabled = false; btn.textContent = "🧾 Enviar nota de entrada (XML ou PDF)"; }
+});
+function precoSugeridoNota(produtoId){
+  const p = (notaAtual && notaAtual.produtos || []).find(x => x.id === produtoId);
+  return p && p.preco ? String(p.preco).replace(".", ",") : "";
+}
+function opcoesDestinoNota(item){
+  const produtos = (notaAtual && notaAtual.produtos) || [];
+  return `<option value="" ${!item.produto_id ? "selected" : ""}>➕ Criar produto novo</option>` +
+    produtos.map(p => `<option value="${p.id}" ${p.id === item.produto_id ? "selected" : ""}>` +
+      `${esc(p.nome)} (tem ${p.quantidade})</option>`).join("");
+}
+function renderNotaConferencia(){
+  const caixa = document.getElementById("notaEntrada");
+  if(!notaAtual){ caixa.innerHTML = ""; return; }
+  const n = notaAtual.nota;
+  const avisos = (n.avisos || []).map(a =>
+    `<div class="nota-aviso">⚠️ ${esc(a)}</div>`).join("");
+  const duplicada = notaAtual.ja_importada
+    ? `<div class="nota-aviso">⚠️ Essa nota já foi importada antes` +
+      `${notaAtual.ja_importada_em ? " (em " + esc(notaAtual.ja_importada_em.slice(0,10)) + ")" : ""}. ` +
+      `Confirmar de novo soma tudo outra vez — só continue se for de propósito.</div>` : "";
+  caixa.innerHTML = `<div class="nota-caixa">
+    <h3>🧾 Conferir nota de entrada ${n.origem === "pdf" ? "(PDF/DANFE)" : "(XML/NF-e)"}</h3>
+    <p class="ajuda" style="font-size:16px">Nada entrou no estoque ainda. Confira e ajuste
+    o que precisar — quantidade entra em <b>unidades inteiras</b> e o preço de venda
+    é você quem informa (o sistema não inventa margem).</p>
+    ${avisos}${duplicada}
+    <label>Fornecedor</label>
+    <input id="notaFornecedor" value="${esc(n.fornecedor || "")}" placeholder="Nome do fornecedor">
+    <div class="nota-grade">
+      <div><label>Número da nota</label><input id="notaNumero" value="${esc(n.numero || "")}"></div>
+      <div><label>Data de emissão</label><input id="notaData" type="date" value="${esc((n.data || "").slice(0,10))}"></div>
+    </div>
+    <label>Chave da NF-e (44 dígitos)</label>
+    <input id="notaChave" inputmode="numeric" value="${esc(n.chave || "")}" placeholder="Sem chave, vale o arquivo pra não duplicar">
+    <label>Valor total da nota (R$)</label>
+    <input id="notaTotal" inputmode="decimal" value="${n.total ? String(n.total).replace(".", ",") : ""}">
+    <h3 style="margin-top:18px">Itens da nota</h3>
+    <div id="notaItens">${notaItens.map((item, i) => itemNotaHtml(item, i)).join("")}</div>
+    <button class="btn-secundario" type="button" onclick="adicionarItemNota()">➕ Adicionar item à mão</button>
+    <button class="btn-salvar" type="button" id="btnConfirmarNota" onclick="confirmarNotaEntrada(false)">✅ Confirmar e dar entrada no estoque</button>
+    <button class="btn-secundario" type="button" onclick="cancelarNotaEntrada()">Cancelar (não entra nada)</button>
+  </div>`;
+  caixa.scrollIntoView({behavior:"smooth", block:"start"});
+}
+function itemNotaHtml(item, i){
+  const total = parseValorBR(item.quantidade) * parseValorBR(item.custo);
+  return `<div class="nota-item">
+    <label class="check" style="margin-top:0"><input type="checkbox" id="notaIncluir-${i}"
+      ${item.incluir ? "checked" : ""} onchange="notaItens[${i}].incluir=this.checked">
+      <span>Dar entrada neste item</span></label>
+    ${item.sugestao_motivo ? `<p class="ajuda">💡 Casamento sugerido: ${esc(item.sugestao_motivo)}</p>` : ""}
+    <label>Nome do produto</label>
+    <input value="${esc(item.nome || "")}" oninput="notaItens[${i}].nome=this.value">
+    <label>Destino no estoque</label>
+    <select onchange="trocarDestinoNota(${i}, this.value)">${opcoesDestinoNota(item)}</select>
+    <div class="nota-grade3">
+      <div><label>Quantidade${item.unidade ? " (" + esc(item.unidade) + ")" : ""}</label>
+        <input inputmode="decimal" value="${esc(item.quantidade ?? "")}"
+          oninput="notaItens[${i}].quantidade=this.value;atualizarTotalItemNota(${i})"></div>
+      <div><label>Custo unitário (R$)</label>
+        <input inputmode="decimal" value="${item.custo ? String(item.custo).replace(".", ",") : ""}"
+          oninput="notaItens[${i}].custo=this.value;atualizarTotalItemNota(${i})"></div>
+      <div><label>Preço de venda (R$)</label>
+        <input id="notaPreco-${i}" inputmode="decimal" placeholder="Você informa"
+          value="${esc(item.preco_venda || "")}" oninput="notaItens[${i}].preco_venda=this.value"></div>
+    </div>
+    <p class="ajuda" id="notaTotalItem-${i}">Total do item: <b>${fmt(total)}</b>` +
+    `${item.codigo ? " · código " + esc(item.codigo) : ""}${item.ean ? " · EAN " + esc(item.ean) : ""}` +
+    `${item.ncm ? " · NCM " + esc(item.ncm) : ""}</p>
+    <div class="nota-grade3">
+      <div><label>Código</label><input value="${esc(item.codigo || "")}" oninput="notaItens[${i}].codigo=this.value"></div>
+      <div><label>EAN (cód. barras)</label><input inputmode="numeric" value="${esc(item.ean || "")}" oninput="notaItens[${i}].ean=this.value"></div>
+      <div><label>NCM</label><input inputmode="numeric" value="${esc(item.ncm || "")}" oninput="notaItens[${i}].ncm=this.value"></div>
+    </div>
+    <label>Categoria (só se for produto novo)</label>
+    <input value="${esc(item.categoria || "")}" placeholder="Ex.: Bebidas, Lanches, Insumos"
+      oninput="notaItens[${i}].categoria=this.value">
+  </div>`;
+}
+function atualizarTotalItemNota(i){
+  const el = document.getElementById("notaTotalItem-" + i);
+  if(el) el.innerHTML = "Total do item: <b>" +
+    fmt(parseValorBR(notaItens[i].quantidade) * parseValorBR(notaItens[i].custo)) + "</b>";
+}
+function trocarDestinoNota(i, produtoId){
+  notaItens[i].produto_id = produtoId;
+  if(!notaItens[i].preco_venda){
+    notaItens[i].preco_venda = precoSugeridoNota(produtoId);
+    const campo = document.getElementById("notaPreco-" + i);
+    if(campo) campo.value = notaItens[i].preco_venda;
+  }
+}
+function adicionarItemNota(){
+  notaItens.push({nome:"", codigo:"", ean:"", ncm:"", unidade:"UN",
+    quantidade:"", custo:"", preco_venda:"", categoria:"", incluir:true,
+    produto_id:"", sugestao_motivo:""});
+  document.getElementById("notaItens").innerHTML =
+    notaItens.map((item, i) => itemNotaHtml(item, i)).join("");
+}
+function cancelarNotaEntrada(){
+  notaAtual = null; notaItens = []; renderNotaConferencia();
+  mostrarMsgEstoque("Nota cancelada — nada entrou no estoque.", true);
+}
+async function confirmarNotaEntrada(confirmarDuplicada){
+  if(!notaAtual) return;
+  const itens = notaItens.map(i => ({incluir: !!i.incluir, nome:i.nome,
+    produto_id:i.produto_id || "", codigo:i.codigo || "", ean:i.ean || "",
+    ncm:i.ncm || "", unidade:i.unidade || "", quantidade:i.quantidade,
+    custo:i.custo, preco_venda:i.preco_venda || "", categoria:i.categoria || ""}));
+  if(!itens.some(i => i.incluir)){ alert("Marque pelo menos um item pra dar entrada."); return; }
+  if(!confirmarDuplicada && !confirm("Dar entrada desses itens no estoque?")) return;
+  const btn = document.getElementById("btnConfirmarNota");
+  if(btn) btn.disabled = true;
+  try{
+    const r = await fetch("/api/dono/nota-entrada/confirmar", {method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({token:notaAtual.token,
+        confirmar_duplicada: !!confirmarDuplicada,
+        fornecedor:document.getElementById("notaFornecedor").value,
+        numero:document.getElementById("notaNumero").value,
+        data:document.getElementById("notaData").value,
+        chave:document.getElementById("notaChave").value,
+        total:document.getElementById("notaTotal").value, itens})});
+    const d = await r.json();
+    if(!d.ok && d.duplicada){
+      if(confirm(d.erro + "\n\nImportar mesmo assim, somando tudo de novo?")){
+        return confirmarNotaEntrada(true);
+      }
+      if(btn) btn.disabled = false; return;
+    }
+    if(!d.ok){ mostrarMsgEstoque("❌ " + (d.erro || "Erro ao importar a nota."), false);
+      if(btn) btn.disabled = false; return; }
+    notaAtual = null; notaItens = []; renderNotaConferencia();
+    mostrarMsgEstoque(d.mensagem, true);
+    notaSemImagemFila = d.sem_imagem || [];
+    renderNotaSemImagem();
+    await carregarProdutos();
+  }catch(e){ mostrarMsgEstoque("❌ Erro ao confirmar a nota. Tente de novo.", false);
+    if(btn) btn.disabled = false; }
+}
+function renderNotaSemImagem(){
+  const caixa = document.getElementById("notaSemImagem");
+  if(!notaSemImagemFila.length){ caixa.innerHTML = ""; return; }
+  caixa.innerHTML = `<div class="nota-caixa">
+    <h3>📷 Produtos sem foto</h3>
+    <p class="ajuda" style="font-size:16px">Esses produtos da nota estão sem imagem.
+    Envie a foto de cada um (salva igual à foto de produto do estoque) ou pule
+    e faça depois editando o produto.</p>
+    ${notaSemImagemFila.map((p, i) => `<div class="nota-foto" id="notaFoto-${i}">
+      <b>${esc(p.nome)}</b>
+      <input type="file" id="notaFotoArquivo-${i}" accept="image/jpeg,image/png,image/webp">
+      <button class="btn-foto-enviar" type="button" onclick="enviarFotoNota(${i})">Enviar foto</button>
+      <button class="btn-foto-pular" type="button" onclick="pularFotoNota(${i})">Pular</button>
+    </div>`).join("")}
+    <button class="btn-secundario" type="button" onclick="notaSemImagemFila=[];renderNotaSemImagem()">Pular todas — faço depois</button>
+  </div>`;
+  caixa.scrollIntoView({behavior:"smooth", block:"start"});
+}
+function reduzirFotoNota(arquivo){
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const escala = Math.min(1, 800 / Math.max(img.width, img.height));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(img.width * escala);
+      canvas.height = Math.round(img.height * escala);
+      canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+      URL.revokeObjectURL(img.src);
+      resolve(canvas.toDataURL("image/jpeg", 0.85));
+    };
+    img.onerror = reject;
+    img.src = URL.createObjectURL(arquivo);
+  });
+}
+async function enviarFotoNota(i){
+  const produto = notaSemImagemFila[i];
+  const campo = document.getElementById("notaFotoArquivo-" + i);
+  const arquivo = campo && campo.files && campo.files[0];
+  if(!arquivo){ alert("Escolha a foto de " + produto.nome + " primeiro (ou aperte Pular)."); return; }
+  try{
+    const base64 = await reduzirFotoNota(arquivo);
+    const r = await fetch(`/api/produtos/${produto.id}/imagem`, {method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({imagem_base64: base64})});
+    const d = await r.json();
+    if(!d.ok){ mostrarMsgEstoque("❌ " + (d.erro || "Erro ao salvar a foto."), false); return; }
+    mostrarMsgEstoque("✅ Foto de " + produto.nome + " salva!", true);
+    notaSemImagemFila.splice(i, 1); renderNotaSemImagem(); carregarProdutos();
+  }catch(e){ mostrarMsgEstoque("❌ Não consegui ler essa imagem. Tente outra.", false); }
+}
+function pularFotoNota(i){ notaSemImagemFila.splice(i, 1); renderNotaSemImagem(); }
+/* ---------- imprimir vendas ---------- */
+function periodoVendas(){
+  const hoje = new Date().toISOString().slice(0, 10);
+  const inicio = document.getElementById("vendasInicio").value || hoje;
+  const fim = document.getElementById("vendasFim").value || inicio;
+  return "?inicio=" + inicio + "&fim=" + fim;
+}
+function imprimirVendas(){ window.open("/caixa/vendas" + periodoVendas(), "_blank"); }
+function baixarPdfVendas(){ window.location.href = "/caixa/vendas.pdf" + periodoVendas(); }
+/* ---------- sair / trocar senha ---------- */
+async function sairCaixa(){
+  if(!confirm("Sair do caixa neste aparelho?")) return;
+  await fetch("/api/dono/logout", {method:"POST"});
+  location.href = "/caixa";
+}
+document.getElementById("formSenha").addEventListener("submit", async ev => {
+  ev.preventDefault();
+  const r = await fetch("/api/dono/trocar-senha", {method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({senha_atual:document.getElementById("senhaAtual").value,
+      nova_senha:document.getElementById("senhaNova").value,
+      confirmar:document.getElementById("senhaConfirmar").value})});
+  const d = await r.json();
+  mostrarMsgBloco("senhaMsg", d.ok ? "✅ " + d.mensagem : (d.erro || "Não deu certo."), d.ok);
+  if(d.ok){ document.getElementById("senhaAtual").value = "";
+    document.getElementById("senhaNova").value = "";
+    document.getElementById("senhaConfirmar").value = ""; }
+});
+
+mostrar(["estoque","pagamentos","ajustes"].includes(ABA_INICIAL) ? ABA_INICIAL : "pedidos");
+carregarStatus(); carregarPedidos(); carregarProdutos(); carregarLoja();
+setInterval(() => { carregarPedidos(); carregarStatus(); carregarLoja(); }, 4000);
+setInterval(() => {
+  const a = document.activeElement;
+  if(a && /^(caixas|por-caixa|unidades|compra)-/.test(a.id || "")) return;
+  carregarProdutos();
+}, 10000);
+document.addEventListener("visibilitychange", () => {
+  if(!document.hidden){ ultimaAssinaturaPedidos = ""; carregarPedidos(); carregarLoja(); }
+});
+
+/* ===== Notificações push (Web Push) do dono =====
+   Permissão só é pedida ao clicar no botão. Sem chave VAPID no
+   servidor, o botão avisa que falta configurar e nada quebra. */
+(function(){
+  var btn = document.getElementById("btnPush");
+  if(!btn) return;
+  var registro = null, assinatura = null, config = null;
+
+  function avisar(texto){
+    var msg = document.getElementById("msg");
+    if(msg) msg.textContent = texto;
+  }
+  function pintar(){
+    if(assinatura){
+      btn.textContent = "🔔 Notificações ativadas";
+      btn.classList.add("ativo");
+      btn.title = "Clique para desativar as notificações neste aparelho";
+    }else{
+      btn.textContent = "🔔 Ativar notificações";
+      btn.classList.remove("ativo");
+      btn.title = "Receber aviso neste aparelho quando entrar pedido novo";
+    }
+  }
+  function chaveParaBytes(base64){
+    var resto = "=".repeat((4 - base64.length % 4) % 4);
+    var bruto = atob((base64 + resto).replace(/-/g,"+").replace(/_/g,"/"));
+    var bytes = new Uint8Array(bruto.length);
+    for(var i=0;i<bruto.length;i++) bytes[i] = bruto.charCodeAt(i);
+    return bytes;
+  }
+  function suportado(){
+    return "serviceWorker" in navigator && "PushManager" in window
+      && "Notification" in window;
+  }
+
+  async function preparar(){
+    try{
+      var r = await fetch("/api/dono/push/config");
+      config = await r.json();
+    }catch(e){ config = null; }
+    if(!suportado()){ pintar(); return; }
+    try{
+      registro = await navigator.serviceWorker.register("/sw.js", {scope:"/"});
+      assinatura = await registro.pushManager.getSubscription();
+    }catch(e){ /* sem service worker o caixa segue normal */ }
+    pintar();
+  }
+
+  async function ativar(){
+    if(!config || !config.configurado){
+      avisar("⚠️ " + ((config && config.aviso) ||
+        "Falta configurar as notificações no servidor (chaves VAPID)."));
+      return;
+    }
+    if(!suportado()){
+      avisar("⚠️ Este navegador não suporta notificações push. " +
+        "No iPhone, instale o caixa na tela inicial (Compartilhar → " +
+        "Adicionar à Tela de Início) e ative por lá.");
+      return;
+    }
+    var permissao = await Notification.requestPermission();
+    if(permissao !== "granted"){
+      avisar("⚠️ Permissão de notificação negada neste aparelho. " +
+        "Libere nas configurações do navegador e tente de novo.");
+      return;
+    }
+    if(!registro)
+      registro = await navigator.serviceWorker.register("/sw.js", {scope:"/"});
+    await navigator.serviceWorker.ready;
+    assinatura = await registro.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: chaveParaBytes(config.public_key)
+    });
+    var r = await fetch("/api/dono/push/assinatura", {method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({subscription: assinatura.toJSON()})});
+    var d = await r.json();
+    if(!d.ok) throw new Error(d.erro || "Não deu para salvar a assinatura.");
+    avisar("✅ Notificações ativadas neste aparelho! Pedido novo avisa aqui. 🔔");
+  }
+
+  async function desativar(){
+    var endpoint = assinatura ? assinatura.endpoint : null;
+    if(assinatura){ try{ await assinatura.unsubscribe(); }catch(e){} }
+    assinatura = null;
+    if(endpoint){
+      await fetch("/api/dono/push/assinatura", {method:"DELETE",
+        headers:{"Content-Type":"application/json"},
+        body: JSON.stringify({endpoint: endpoint})});
+    }
+    avisar("🔕 Notificações desativadas neste aparelho.");
+  }
+
+  btn.addEventListener("click", async function(){
+    btn.disabled = true;
+    try{
+      if(assinatura) await desativar(); else await ativar();
+    }catch(e){
+      avisar("⚠️ " + (e && e.message ? e.message :
+        "Não deu para mexer nas notificações agora."));
+      try{
+        if(registro)
+          assinatura = await registro.pushManager.getSubscription();
+      }catch(_e){}
+    }
+    pintar();
+    btn.disabled = false;
+  });
+
+  preparar();
+})();
+</script>
+<style>body.modo-claro{background:#fff!important;color:#111!important}body.modo-claro .card,body.modo-claro .painel,body.modo-claro section,body.modo-claro header,body.modo-claro footer{background:#fff!important;color:#111!important;border-color:#ddd!important}body.modo-escuro{background:#0c0c0d!important;color:#f5f5f5!important}body.modo-escuro .card,body.modo-escuro .painel,body.modo-escuro section,body.modo-escuro header,body.modo-escuro footer{background:#17181a!important;color:#f5f5f5!important;border-color:#333!important}#btnTema{position:fixed;right:14px;bottom:14px;z-index:9999;border-radius:999px;padding:10px 14px;border:1px solid #888;background:#fff;color:#111;font-weight:700}</style><button id="btnTema" type="button">☀️ White</button><script>(function(){var t=localStorage.getItem("temaCardapio")||"escuro";function ap(){document.body.classList.toggle("modo-claro",t==="claro");document.body.classList.toggle("modo-escuro",t!=="claro");document.getElementById("btnTema").textContent=t==="claro"?"🌙 Dark":"☀️ White";localStorage.setItem("temaCardapio",t)}document.getElementById("btnTema").onclick=function(){t=t==="claro"?"escuro":"claro";ap()};ap()})();</script></body>
+</html>
