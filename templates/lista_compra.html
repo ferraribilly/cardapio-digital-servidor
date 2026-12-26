@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lista de compra — {{ lista.nome_loja }}</title>
+<style>
+  *{box-sizing:border-box}
+  body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#f4efe6;color:#241708;margin:0}
+  .folha{max-width:820px;margin:0 auto;background:#fff;padding:28px 30px 40px;min-height:100vh}
+  h1{font-size:30px;margin:0 0 4px}
+  .data{color:#555;font-size:17px;margin-bottom:18px}
+  h2{margin:28px 0 8px;font-size:23px}
+  table{width:100%;border-collapse:collapse;font-size:16px}
+  th,td{border-bottom:1px solid #ddd;padding:10px 6px;text-align:left;vertical-align:top}
+  th{background:#241708;color:#f2c14e}
+  td.num,th.num{text-align:center;white-space:nowrap}
+  .comprar{font-size:19px;font-weight:900;color:#1c6b32}
+  .total{margin-top:10px;font-size:19px;font-weight:800}
+  .acoes{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px}
+  .acoes button,.acoes a{flex:1;min-width:200px;text-align:center;background:#2e9e4f;color:#fff;border:none;
+    border-radius:12px;padding:16px;font-size:18px;font-weight:800;cursor:pointer;text-decoration:none}
+  .acoes a{background:#d9a441;color:#241708}
+  .vazio{color:#1c6b32;font-size:20px;font-weight:800;padding:20px 0}
+  .check{font-size:22px}
+  @media print{
+    body{background:#fff}.folha{max-width:none;padding:0}
+    .acoes{display:none}
+    @page{size:A4;margin:14mm}
+  }
+/* ===== responsivo desktop 19/12/2026: só layout >=1024px, celular igual ===== */
+  @media screen and (min-width:1024px){
+    .folha{max-width:1240px;padding:36px 44px 48px}
+    .acoes button,.acoes a{flex:0 1 320px}
+  }
+  @media screen and (max-width:640px){
+    .folha{padding:22px 14px 34px}
+    table{font-size:14px}
+    .acoes button,.acoes a{min-width:0;flex:1 1 140px;padding:14px 8px;font-size:16px}
+  }
+</style>
+</head>
+<body>
+<div class="folha">
+  <div class="acoes">
+    <button onclick="window.print()">🖨️ Imprimir / salvar em PDF</button>
+    <a href="/caixa/lista-compra.pdf{% if request.args.get('fornecedor') %}?fornecedor={{ request.args.get('fornecedor')|urlencode }}{% endif %}">⬇️ Baixar PDF da lista</a>
+  </div>
+  <h1>🛒 Lista de compra — {{ lista.nome_loja }}</h1>
+  <div class="data">{{ lista.data }} · {{ lista.total_itens }} produto(s) pra comprar ·
+    {{ lista.total_caixas }} caixa(s) no total</div>
+
+  {% if lista.grupos %}
+    {% for grupo in lista.grupos %}
+    <h2>🏭 {{ grupo.fornecedor }}{% if grupo.whatsapp %} · WhatsApp {{ grupo.whatsapp }}{% endif %}</h2>
+    <table>
+      <thead><tr><th></th><th>Produto</th><th class="num">Tem</th><th class="num">Meta</th>
+        <th class="num">Falta</th><th>Comprar</th></tr></thead>
+      <tbody>
+      {% for item in grupo.itens %}
+        <tr>
+          <td class="check">☐</td>
+          <td><b>{{ item.nome }}</b><br><span style="color:#555">{{ item.embalagem }}</span>
+            {% if item.situacao == "zerado" %}<br><b style="color:#b00020">❌ ESGOTADO</b>{% endif %}</td>
+          <td class="num">{{ item.estoque_disponivel }}</td>
+          <td class="num">{{ item.estoque_meta }}</td>
+          <td class="num">{{ item.falta_unidades }} un.</td>
+          <td class="comprar">{{ item.caixas_sugeridas }} caixa(s)<br>
+            <span style="color:#555;font-weight:700">{{ item.unidades_por_caixa }} un. por caixa
+            = {{ item.unidades_sugeridas }} un.</span></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <div class="total">Total deste fornecedor: {{ grupo.total_caixas }} caixa(s) ·
+      {{ grupo.total_unidades }} unidades</div>
+    {% endfor %}
+  {% else %}
+    <div class="vazio">✅ Nada pra comprar agora. Estoque acima do mínimo. 🍔</div>
+  {% endif %}
+</div>
+<style>body.modo-claro{background:#fff!important;color:#111!important}body.modo-claro .card,body.modo-claro .painel,body.modo-claro section,body.modo-claro header,body.modo-claro footer{background:#fff!important;color:#111!important;border-color:#ddd!important}body.modo-escuro{background:#0c0c0d!important;color:#f5f5f5!important}body.modo-escuro .card,body.modo-escuro .painel,body.modo-escuro section,body.modo-escuro header,body.modo-escuro footer{background:#17181a!important;color:#f5f5f5!important;border-color:#333!important}#btnTema{position:fixed;right:14px;bottom:14px;z-index:9999;border-radius:999px;padding:10px 14px;border:1px solid #888;background:#fff;color:#111;font-weight:700}</style><button id="btnTema" type="button">☀️ White</button><script>(function(){var t=localStorage.getItem("temaCardapio")||"escuro";function ap(){document.body.classList.toggle("modo-claro",t==="claro");document.body.classList.toggle("modo-escuro",t!=="claro");document.getElementById("btnTema").textContent=t==="claro"?"🌙 Dark":"☀️ White";localStorage.setItem("temaCardapio",t)}document.getElementById("btnTema").onclick=function(){t=t==="claro"?"escuro":"claro";ap()};ap()})();</script></body>
+</html>
