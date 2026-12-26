@@ -4360,6 +4360,15 @@ def api_ativacao_gratis_cardapio():
                     "chave":chave,"criado_em":time.time(),"valida_ate":valida_ate})
     lic.update_one({"_id":"licenca"},{"$set":{"chave":chave,"tipo":"gratis7d",
         "paga":False,"valida_ate":valida_ate}},upsert=True)
+    pac=_lic_col("pacotes")
+    if pac is not None:
+        pac.update_many({"ativacao_temporaria":True,"valida_ate":{"$lt":time.time()}},
+            {"$set":{"status_pacote":"vencido_gratis","ativacao_temporaria":False}})
+        pac.insert_one({"chave_ativacao":chave,"ativacao_temporaria":True,
+            "tipo_ativacao":"gratis7d","status_pacote":"temporario_gratis",
+            "registro":registro,"ip":ip,"aparelho":aparelho,
+            "registro_hash":_lic_hash(registro),"criado_em":time.time(),
+            "valida_ate":valida_ate})
     return jsonify({"ok":True,"chave":chave,"valida_ate":valida_ate,"dias":7})
 
 @app.route("/api/ativacao/comprar", methods=["POST"])
@@ -4422,7 +4431,7 @@ def ativacao_cardapio():
 <h1>Cardápio Digital</h1>
 <p>Teste grátis de <b>7 dias</b> (uma vez só) ou compre a ativação sem prazo.</p>
 <input id=reg placeholder="Seu WhatsApp" style="width:100%;padding:14px;border-radius:12px">
-<button id=bf style="width:100%;padding:16px;margin-top:12px;border-radius:12px;background:#22c55e;color:#fff;font-weight:800;border:0">Pegar 7 dias grátis</button>
+<button id=bf style="width:100%;padding:16px;margin-top:12px;border-radius:12px;background:#22c55e;color:#fff;font-weight:800;border:0">🎁 Uso grátis 7 dias</button>
 <button id=bc style="width:100%;padding:16px;margin-top:12px;border-radius:12px;background:#009ee3;color:#fff;font-weight:800;border:0">Comprar ativação (Mercado Pago)</button>
 <p id=msg></p>
 <script>
