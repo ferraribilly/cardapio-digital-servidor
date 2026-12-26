@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Entregador — Cardápio Digital</title>
+<style>
+  :root{--bg:#0d0d0d;--panel:#171717;--card:#1e1e1e;--gold:#d4af37;--gold2:#f5d76e;
+    --text:#f5f1e6;--muted:#b8b2a4;--line:#3a3527;--red:#e74c3c;--green:#2ecc71}
+  *{box-sizing:border-box} html{-webkit-text-size-adjust:100%}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif;background:var(--bg);color:var(--text)}
+  button{font:inherit}
+  header{position:sticky;top:0;z-index:20;background:rgba(13,13,13,.97);
+    border-bottom:2px solid var(--gold);padding:12px 16px;
+    display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+  h1{margin:0;font-size:21px;color:var(--gold2)} h2{color:var(--gold2);margin:4px 0 12px;font-size:19px}
+  .btn{background:#2a2a2a;color:var(--text);border:1px solid var(--gold);border-radius:10px;
+    padding:12px 16px;cursor:pointer;font-size:15px;min-height:52px;font-weight:600}
+  .btn.gold{background:var(--gold);color:#141005;font-weight:800;width:100%;padding:15px;font-size:17px;min-height:58px}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  main{padding:16px;max-width:760px;margin:auto}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px}
+  .tag{display:inline-block;background:var(--gold);color:#141005;font-weight:800;border-radius:999px;padding:4px 12px;font-size:13px;margin:0 6px 6px 0}
+  .tag.status{background:#2c2c2c;color:var(--gold2);border:1px solid var(--gold)}
+  .total{font-size:24px;font-weight:900;color:var(--gold2)}
+  .muted{color:var(--muted);font-size:14px;line-height:1.55}
+  input,select{background:#111;color:var(--text);border:1px solid #555;border-radius:10px;
+    padding:13px;font-size:16px;width:100%;min-width:0}
+  label{display:block;margin:14px 0 6px;color:var(--gold2);font-weight:700}
+  .row{display:flex;gap:10px}.row input{flex:1}.row .btn{flex:0 0 auto}
+  .grade2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+  ul.itens{margin:10px 0;padding-left:20px;line-height:1.6}
+  .acoes{display:grid;gap:10px;margin-top:14px}
+  #msg{min-height:24px;font-weight:700;color:var(--gold2)}
+  #msg.erro{color:#ff9a8a}
+  .lista-item{display:flex;justify-content:space-between;gap:10px;align-items:center;
+    padding:12px 0;border-bottom:1px solid var(--line)}
+  .gps{border:1px dashed var(--gold);border-radius:12px;padding:12px;margin-top:12px}
+  /* perfil do entregador */
+  .perfil{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+  .avatar{width:96px;height:96px;border-radius:50%;object-fit:cover;flex:0 0 auto;
+    border:3px solid var(--gold);background:#2a2a2a}
+  .avatar-vazio{width:96px;height:96px;border-radius:50%;flex:0 0 auto;border:3px dashed var(--gold);
+    display:flex;align-items:center;justify-content:center;font-size:42px;background:#191510}
+  .perfil-info{flex:1;min-width:200px}
+  .perfil-info .nome{font-size:22px;font-weight:900;color:var(--gold2)}
+  .foto-linha{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:6px}
+  .foto-linha .avatar,.foto-linha .avatar-vazio{width:76px;height:76px;font-size:34px}
+  .foto-linha input[type=file]{flex:1;min-width:220px}
+  @media (max-width:560px){
+    main{padding:10px}
+    .grade2{grid-template-columns:1fr}
+    .row{flex-direction:column}
+    .row .btn{width:100%;min-height:56px}
+    .perfil{flex-direction:column;text-align:center}
+    .perfil-info{text-align:center}
+    .lista-item{flex-direction:column;align-items:stretch}
+    .lista-item .btn{width:100%}
+  }
+
+  /* ---------- alinhamento desktop: mesma coluna do topo ao conteúdo ---------- */
+  :root{--campo-altura:54px}
+  input,select{height:var(--campo-altura);line-height:1.25}
+  input[type=file]{padding:13px}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;text-align:center;line-height:1.2}
+  header{padding-left:max(16px,calc((100vw - 760px)/2 + 16px));
+         padding-right:max(16px,calc((100vw - 760px)/2 + 16px))}
+  main{width:100%}
+  .card{padding:20px}
+  .perfil{display:grid;grid-template-columns:96px minmax(0,1fr);align-items:center}
+  .foto-linha{display:grid;grid-template-columns:76px minmax(0,1fr);align-items:center}
+  .foto-linha>div{min-width:0}
+  .grade2{gap:0 16px}
+  .grade2 label{margin-top:14px}
+  .row{display:grid;grid-template-columns:minmax(0,1fr) 170px;gap:12px;align-items:stretch}
+  .row .btn{height:var(--campo-altura);width:100%}
+  .lista-item{display:grid;grid-template-columns:minmax(0,1fr) 150px;align-items:center}
+  .lista-item .btn{height:52px;width:100%}
+  .acoes .btn{width:100%}
+  #detalhe .tag{vertical-align:middle}
+  @media (min-width:761px){
+    #cadPlaca{width:calc(50% - 8px)}
+    #formCadastro .acoes{grid-template-columns:1fr 1fr}
+    #formCadastro .acoes .btn{height:58px}
+    #formCadastro .acoes .btn[hidden]{display:none}
+    #formCadastro:has(#btnTrocarEntregador[hidden]) .acoes{grid-template-columns:1fr}
+  }
+  @media (max-width:560px){
+    .perfil{grid-template-columns:1fr;justify-items:center}
+    .foto-linha{grid-template-columns:1fr;justify-items:center;text-align:center}
+    .foto-linha input[type=file]{width:100%}
+    .row{grid-template-columns:1fr}
+    .lista-item{grid-template-columns:1fr}
+    #cadPlaca{width:100%}
+  }
+/* ===== responsivo desktop 19/12/2026: só layout >=1024px, celular igual ===== */
+  @media (min-width:1024px){
+    header{padding-left:max(16px,calc((100vw - 1240px)/2 + 16px));
+           padding-right:max(16px,calc((100vw - 1240px)/2 + 16px))}
+    main{max-width:1240px;display:grid;
+      grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);
+      gap:16px;align-items:start}
+    main>#msg{grid-column:1/-1;margin:0}
+    main>.card{margin-bottom:0}
+    main>#perfilCard{grid-column:1;grid-row:2/span 3}
+    main>section.card:nth-of-type(2),main>section.card:nth-of-type(3),
+    main>section.card:nth-of-type(4){grid-column:2}
+    /* cadastro: rótulo à esquerda, campo à direita (mesma ordem) */
+    #formCadastro{display:grid;grid-template-columns:170px minmax(0,1fr);
+      column-gap:18px;row-gap:12px;align-items:center}
+    #formCadastro>.foto-linha,#formCadastro>.grade2,#formCadastro>.acoes{grid-column:1/-1}
+    #formCadastro>label{margin:0}
+    #formCadastro #cadPlaca{width:100%}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>🛵 Entregador — Cardápio Digital</h1>
+  <nav><a href="/caixa" style="text-decoration:none"><button class="btn" type="button">🧾 Caixa</button></a></nav>
+</header>
+<main>
+  <p id="msg" role="status"></p>
+
+  <!-- cadastro / perfil do entregador -->
+  <section class="card" id="perfilCard">
+    <h2>👤 Meu cadastro de entregador</h2>
+    <div id="perfilResumo"></div>
+    <form id="formCadastro">
+      <div class="foto-linha">
+        <span id="fotoPreviewWrap"><span class="avatar-vazio">🛵</span></span>
+        <div style="flex:1;min-width:220px">
+          <label for="fotoInput" style="margin-top:0">Sua fotinha de perfil</label>
+          <input id="fotoInput" type="file" accept="image/jpeg,image/png,image/webp">
+          <p class="muted" style="margin:6px 0 0">A foto aparece no caixa e para o cliente quando você estiver a caminho. Ela é reduzida no celular antes de enviar.</p>
+        </div>
+      </div>
+      <label for="cadNome">Nome *</label>
+      <input id="cadNome" type="text" placeholder="Ex.: Carlos Silva" autocomplete="name" required>
+      <div class="grade2">
+        <div>
+          <label for="cadTelefone">Telefone / WhatsApp</label>
+          <input id="cadTelefone" type="tel" placeholder="Ex.: (16) 99999-9999" autocomplete="tel">
+        </div>
+        <div>
+          <label for="cadVeiculo">Veículo</label>
+          <input id="cadVeiculo" type="text" placeholder="Ex.: Moto Honda CG 160">
+        </div>
+      </div>
+      <label for="cadPlaca">Placa</label>
+      <input id="cadPlaca" type="text" placeholder="Ex.: ABC1D23" style="text-transform:uppercase">
+      <div class="acoes">
+        <button class="btn gold" id="btnSalvarCadastro" type="submit">💾 Salvar meu cadastro</button>
+        <button class="btn" id="btnTrocarEntregador" type="button" hidden>🔄 Trocar de entregador neste aparelho</button>
+      </div>
+    </form>
+    <div id="trocarBox" hidden>
+      <label for="selEntregador">Já sou cadastrado — escolher meu nome</label>
+      <div class="row">
+        <select id="selEntregador"></select>
+        <button class="btn" id="btnUsarSelecionado" type="button">Usar este</button>
+      </div>
+      <p class="muted">Ou preencha o formulário acima para fazer um cadastro novo.</p>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>🧾 Pegar um pedido</h2>
+    <label for="codigoPedido">Número do pedido</label>
+    <div class="row">
+      <input id="codigoPedido" type="text" inputmode="numeric" placeholder="Ex.: 12">
+      <button class="btn" id="btnBuscar" type="button">Buscar</button>
+    </div>
+    <p class="muted">Digite o número do pedido que o caixa te passar. Aparece o pedido, o cliente e o endereço.</p>
+  </section>
+
+  <section class="card" id="detalhe" hidden></section>
+
+  <section class="card">
+    <h2>Pedidos de entrega aguardando / em andamento</h2>
+    <div id="lista"><p class="muted">Carregando…</p></div>
+  </section>
+</main>
+
+<script>
+const fmt = v => "R$ " + Number(v||0).toFixed(2).replace(".", ",");
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const PAGS = {pix:"Pix", cartao:"Cartão", dinheiro:"Dinheiro"};
+const ENTREGA_LABEL = {aguardando:"Aguardando entregador", aceito:"Com o entregador",
+  saiu_para_entrega:"Saiu para entrega", entregue:"Entregue", cancelado:"Cancelado"};
+let atual = null;
+let watchId = null;
+let ultimaPosicao = null;
+let timerEnvio = null;
+let fotoNovaBase64 = null;   // foto escolhida, já reduzida no navegador
+
+/* ----- perfil salvo neste aparelho: cadastra uma vez, fica identificado ----- */
+let perfil = null;
+try{ perfil = JSON.parse(localStorage.getItem("entregador_perfil") || "null"); }catch(e){}
+if(!perfil && localStorage.getItem("entregador_nome"))
+  perfil = {id:null, nome:localStorage.getItem("entregador_nome")};
+
+function salvarPerfilLocal(){
+  if(perfil) localStorage.setItem("entregador_perfil", JSON.stringify(perfil));
+  else localStorage.removeItem("entregador_perfil");
+  if(perfil && perfil.nome) localStorage.setItem("entregador_nome", perfil.nome);
+}
+function avatarHtml(url, nome){
+  return url
+    ? `<img class="avatar" src="${esc(url)}" alt="Foto de ${esc(nome||"entregador")}" onerror="this.outerHTML='<span class=\\'avatar-vazio\\'>🛵</span>'">`
+    : '<span class="avatar-vazio">🛵</span>';
+}
+function renderPerfil(){
+  const resumo = document.getElementById("perfilResumo");
+  const btnTrocar = document.getElementById("btnTrocarEntregador");
+  if(perfil && perfil.id){
+    resumo.innerHTML = `<div class="perfil">${avatarHtml(perfil.foto_url, perfil.nome)}
+      <div class="perfil-info"><div class="nome">${esc(perfil.nome)}</div>
+      <p class="muted" style="margin:4px 0">${esc([perfil.veiculo, perfil.placa].filter(Boolean).join(" · ") || "Entregador cadastrado")}
+      ${perfil.telefone ? "<br>" + esc(perfil.telefone) : ""}<br>
+      ✅ Você está identificado neste aparelho. Para trocar a foto ou os dados, altere abaixo e salve.</p></div></div>`;
+    btnTrocar.hidden = false;
+    document.getElementById("btnSalvarCadastro").textContent = "💾 Salvar alterações do meu cadastro";
+  }else{
+    resumo.innerHTML = '<p class="muted">Faça seu cadastro uma vez, com sua fotinha. Depois é só pegar os pedidos: seu nome e sua foto aparecem no caixa e para o cliente.</p>';
+    btnTrocar.hidden = true;
+    document.getElementById("btnSalvarCadastro").textContent = "💾 Salvar meu cadastro";
+  }
+  document.getElementById("cadNome").value = (perfil && perfil.nome) || "";
+  document.getElementById("cadTelefone").value = (perfil && perfil.telefone) || "";
+  document.getElementById("cadVeiculo").value = (perfil && perfil.veiculo) || "";
+  document.getElementById("cadPlaca").value = (perfil && perfil.placa) || "";
+  if(!fotoNovaBase64)
+    document.getElementById("fotoPreviewWrap").innerHTML =
+      avatarHtml(perfil && perfil.foto_url, perfil && perfil.nome);
+}
+
+/* foto: prévia + redução no navegador (máx. 512px, jpeg) antes de enviar */
+document.getElementById("fotoInput").addEventListener("change", ev => {
+  const arquivo = ev.target.files && ev.target.files[0];
+  if(!arquivo) return;
+  if(!/^image\/(jpeg|png|webp)$/.test(arquivo.type)){
+    msg("Escolha uma foto jpg, png ou webp.", true); ev.target.value = ""; return;
+  }
+  const url = URL.createObjectURL(arquivo);
+  const img = new Image();
+  img.onload = () => {
+    const lado = Math.min(img.width, img.height);
+    const destino = Math.min(512, lado);
+    const canvas = document.createElement("canvas");
+    canvas.width = destino; canvas.height = destino;
+    canvas.getContext("2d").drawImage(img,
+      (img.width - lado) / 2, (img.height - lado) / 2, lado, lado,
+      0, 0, destino, destino);
+    fotoNovaBase64 = canvas.toDataURL("image/jpeg", 0.85);
+    document.getElementById("fotoPreviewWrap").innerHTML =
+      `<img class="avatar" src="${fotoNovaBase64}" alt="Prévia da sua foto">`;
+    URL.revokeObjectURL(url);
+    msg("Foto pronta. Agora toque em salvar o cadastro.");
+  };
+  img.onerror = () => { msg("Não consegui ler essa foto. Tente outra.", true); };
+  img.src = url;
+});
+
+document.getElementById("formCadastro").addEventListener("submit", async ev => {
+  ev.preventDefault();
+  const corpo = {
+    nome: document.getElementById("cadNome").value.trim(),
+    telefone: document.getElementById("cadTelefone").value.trim(),
+    veiculo: document.getElementById("cadVeiculo").value.trim(),
+    placa: document.getElementById("cadPlaca").value.trim().toUpperCase(),
+  };
+  if(!corpo.nome){ msg("Informe seu nome para cadastrar.", true); return; }
+  if(fotoNovaBase64) corpo.foto_base64 = fotoNovaBase64;
+  const btn = document.getElementById("btnSalvarCadastro");
+  btn.disabled = true;
+  try{
+    const editando = perfil && perfil.id;
+    const d = await api(editando ? `/api/entregadores/${perfil.id}` : "/api/entregadores",
+      {method: editando ? "PATCH" : "POST",
+       headers:{"Content-Type":"application/json"}, body:JSON.stringify(corpo)});
+    perfil = d.entregador;
+    fotoNovaBase64 = null;
+    document.getElementById("fotoInput").value = "";
+    salvarPerfilLocal(); renderPerfil();
+    msg("Cadastro salvo, " + perfil.nome + "! Agora é só pegar os pedidos. 🛵");
+  }catch(e){ msg(e.message, true); }
+  btn.disabled = false;
+});
+
+document.getElementById("btnTrocarEntregador").onclick = async () => {
+  const box = document.getElementById("trocarBox");
+  box.hidden = !box.hidden;
+  if(box.hidden) return;
+  try{
+    const d = await api("/api/entregadores");
+    const sel = document.getElementById("selEntregador");
+    sel.innerHTML = d.entregadores.map(e =>
+      `<option value="${esc(e.id)}">${esc(e.nome)}${e.placa ? " · " + esc(e.placa) : ""}</option>`).join("")
+      || '<option value="">Nenhum entregador cadastrado ainda</option>';
+    sel._lista = d.entregadores;
+  }catch(e){ msg(e.message, true); }
+};
+document.getElementById("btnUsarSelecionado").onclick = () => {
+  const sel = document.getElementById("selEntregador");
+  const escolhido = (sel._lista || []).find(e => e.id === sel.value);
+  if(!escolhido){ msg("Escolha um entregador cadastrado.", true); return; }
+  perfil = escolhido; fotoNovaBase64 = null;
+  salvarPerfilLocal(); renderPerfil();
+  document.getElementById("trocarBox").hidden = true;
+  msg("Agora você está identificado como " + perfil.nome + ".");
+};
+
+/* se já tinha cadastro neste aparelho, confirma/atualiza com o servidor */
+async function confirmarPerfil(){
+  renderPerfil();
+  if(perfil && perfil.id){
+    try{
+      const d = await api(`/api/entregadores/${perfil.id}`);
+      perfil = d.entregador; salvarPerfilLocal(); renderPerfil();
+    }catch(e){
+      /* servidor reiniciou em demonstração e o cadastro sumiu */
+      perfil = {id:null, nome:perfil.nome, telefone:perfil.telefone,
+                veiculo:perfil.veiculo, placa:perfil.placa};
+      salvarPerfilLocal(); renderPerfil();
+      msg("Seu cadastro não está mais no servidor. Salve de novo para continuar.", true);
+    }
+  }
+}
+
+function msg(t, erro){
+  const el = document.getElementById("msg");
+  el.textContent = t || ""; el.classList.toggle("erro", !!erro);
+}
+function enderecoTexto(e){
+  if(!e || !Object.keys(e).length) return "Endereço não informado";
+  return [e.rua||e.logradouro, e.numero, e.complemento, e.bairro, e.cidade, e.uf,
+          e.cep ? "CEP "+e.cep : ""].filter(Boolean).join(", ");
+}
+async function api(url, opts){
+  const r = await fetch(url, opts);
+  const d = await r.json().catch(() => ({}));
+  if(!r.ok || d.ok === false) throw new Error(d.erro || ("Erro " + r.status));
+  return d;
+}
+const post = (url, corpo) => api(url, {method:"POST",
+  headers:{"Content-Type":"application/json"}, body:JSON.stringify(corpo || {})});
+
+function renderDetalhe(p){
+  atual = p;
+  const el = document.getElementById("detalhe");
+  el.hidden = false;
+  const itens = (p.itens||[]).map(i => {
+    const ads = (i.adicionais||[]).map(a => "+ " + esc(a.nome)).join(", ");
+    return `<li><strong>${i.quantidade}x ${esc(i.nome)}</strong> — ${fmt(i.subtotal)}`
+      + (ads ? `<br><span class="muted">${ads}</span>` : "")
+      + (i.observacao ? `<br><span class="muted">Obs.: ${esc(i.observacao)}</span>` : "") + "</li>";
+  }).join("");
+  const troco = p.pagamento && p.pagamento.troco_para
+    ? ` — levar troco para ${fmt(p.pagamento.troco_para)}` : "";
+  const st = p.entrega_status || "aguardando";
+  const quem = p.entregador && p.entregador.nome
+    ? `<p class="muted">Entregador deste pedido: <strong>${esc(p.entregador.nome)}</strong></p>` : "";
+  el.innerHTML = `
+    <div><span class="tag">Pedido #${p.numero}</span>
+      <span class="tag status">${esc(ENTREGA_LABEL[st] || st)}</span>
+      <span class="tag status">caixa: ${esc(p.status||"")}</span></div>
+    <p><strong>Cliente:</strong> ${esc(p.cliente || "não informado")}</p>
+    ${p.telefone ? `<p>📱 <a href="https://wa.me/55${String(p.telefone).replace(/\D/g,"").replace(/^55/,"")}" target="_blank" rel="noopener">${esc(p.telefone)}</a> <span class="muted">(toque para chamar no WhatsApp)</span></p>` : ""}
+    <p>📍 ${esc(enderecoTexto(p.endereco))}</p>
+    ${quem}
+    <ul class="itens">${itens}</ul>
+    <p class="total">${fmt(p.total)}</p>
+    <p class="muted">Pagamento na entrega: ${PAGS[p.pagamento?.forma] || esc(p.pagamento?.forma||"")}${troco}</p>
+    <div class="gps" id="gpsBox"><strong>📍 Sua localização</strong>
+      <p class="muted" id="gpsStatus">Ao sair para entrega, permita a localização: o cliente acompanha você no mapa do cardápio.</p></div>
+    <div class="acoes">
+      ${st === "aguardando" ? '<button class="btn gold" id="btnAceitar" type="button">🛵 Pegar este pedido</button>' : ""}
+      ${st === "aceito" ? '<button class="btn gold" id="btnSair" type="button">▶ Saí para entrega</button>' : ""}
+      ${st === "saiu_para_entrega" ? `
+        <label for="codigoCliente">Código de confirmação do cliente</label>
+        <input id="codigoCliente" type="text" inputmode="numeric" maxlength="4"
+               placeholder="Peça o código de 4 dígitos ao cliente">
+        <button class="btn gold" id="btnConfirmar" type="button">✔ Confirmar entrega</button>` : ""}
+      ${st === "entregue" ? '<p class="muted">✅ Entrega confirmada. O caixa e o cliente já veem como finalizado.</p>' : ""}
+    </div>`;
+  const bA = document.getElementById("btnAceitar");
+  if(bA) bA.onclick = async () => {
+    if(!perfil || !perfil.id){
+      msg("Faça seu cadastro com foto ali em cima antes de pegar o pedido.", true);
+      document.getElementById("perfilCard").scrollIntoView({behavior:"smooth"});
+      return;
+    }
+    const ok = await acao("aceitar",
+      {entregador_id: perfil.id, nome: perfil.nome},
+      "Pedido #" + p.numero + " é seu, " + perfil.nome + ". Quando sair, toque em “Saí para entrega”.");
+    if(ok) iniciarLocalizacao();
+  };
+  const bS = document.getElementById("btnSair");
+  if(bS) bS.onclick = async () => {
+    iniciarLocalizacao();
+    enviarPosicao();
+    await acao("sair", {}, "Você saiu para entrega. O cliente já te vê no mapa.");
+    enviarPosicao();
+  };
+  const bC = document.getElementById("btnConfirmar");
+  if(bC) bC.onclick = async () => {
+    const codigo = document.getElementById("codigoCliente").value.trim();
+    if(!codigo){ msg("Digite o código que o cliente te mostrar.", true); return; }
+    const ok = await acao("confirmar-entrega", {codigo_confirmacao: codigo},
+      "Entrega confirmada! Pedido finalizado no caixa e para o cliente.");
+    if(ok) pararLocalizacao();
+  };
+  if(st === "saiu_para_entrega") iniciarLocalizacao();
+}
+
+async function acao(nomeAcao, corpo, sucesso){
+  if(!atual) return false;
+  try{
+    const d = await post(`/api/entregador/pedidos/${atual.numero}/${nomeAcao}`, corpo);
+    renderDetalhe(d.pedido); msg(sucesso); carregarLista();
+    return true;
+  }catch(e){ msg(e.message, true); return false; }
+}
+
+async function buscar(codigo){
+  codigo = String(codigo || "").trim().replace(/^#/, "");
+  if(!codigo){ msg("Digite o número do pedido.", true); return; }
+  try{
+    const d = await api(`/api/entregador/pedidos/${encodeURIComponent(codigo)}`);
+    renderDetalhe(d.pedido); msg("");
+    document.getElementById("detalhe").scrollIntoView({behavior:"smooth"});
+  }catch(e){ msg(e.message, true); }
+}
+document.getElementById("btnBuscar").onclick =
+  () => buscar(document.getElementById("codigoPedido").value);
+document.getElementById("codigoPedido").addEventListener("keydown", e => {
+  if(e.key === "Enter") buscar(e.target.value);
+});
+
+async function carregarLista(){
+  try{
+    const d = await api("/api/entregador/pedidos");
+    const el = document.getElementById("lista");
+    if(!d.pedidos.length){
+      el.innerHTML = '<p class="muted">Nenhum pedido de entrega aguardando agora.</p>'; return;
+    }
+    el.innerHTML = d.pedidos.map(p => `<div class="lista-item">
+      <span><strong>#${p.numero}</strong> · ${esc(p.cliente||"cliente")} · ${fmt(p.total)}
+        <br><span class="muted">${esc(ENTREGA_LABEL[p.entrega_status]||p.entrega_status||"")}
+        ${p.entregador && p.entregador.nome ? "· " + esc(p.entregador.nome) : ""}
+        · ${esc(enderecoTexto(p.endereco))}</span></span>
+      <button class="btn" type="button" onclick="buscar(${p.numero})">Abrir</button></div>`).join("");
+  }catch(e){ /* tenta de novo no polling */ }
+}
+
+/* ----- localização do entregador (geolocation do navegador) ----- */
+function gpsStatus(t){
+  const el = document.getElementById("gpsStatus");
+  if(el) el.textContent = t;
+}
+async function enviarPosicao(){
+  if(!atual || !ultimaPosicao) return;
+  if(atual.entrega_status !== "saiu_para_entrega" && atual.entrega_status !== "aceito") return;
+  try{
+    await post(`/api/entregador/pedidos/${atual.numero}/localizacao`, ultimaPosicao);
+    gpsStatus("Localização enviada às " + new Date().toLocaleTimeString("pt-BR") +
+      " — o cliente está te acompanhando no mapa.");
+  }catch(e){ gpsStatus("Não consegui enviar a localização: " + e.message); }
+}
+function pedirPosicaoAgora(){
+  if(!("geolocation" in navigator)) return;
+  navigator.geolocation.getCurrentPosition(pos => {
+    ultimaPosicao = {lat: pos.coords.latitude, lng: pos.coords.longitude,
+                     precisao: pos.coords.accuracy};
+    enviarPosicao();
+  }, err => {
+    gpsStatus("Não consegui pegar sua localização (" + err.message + "). " +
+      "Permita a localização neste site e toque em Saí para entrega de novo. " +
+      "Sem localização, o cliente vê o status e o código, mas não o mapa.");
+  }, {enableHighAccuracy: true, maximumAge: 0, timeout: 15000});
+}
+function iniciarLocalizacao(){
+  if(!window.isSecureContext){
+    gpsStatus("⚠️ Este endereço não é seguro (HTTP na rede local): o navegador " +
+      "bloqueia o GPS e o cliente NÃO vê o mapa. Abra o sistema pelo endereço " +
+      "HTTPS (ou localhost no próprio aparelho) e permita a localização.");
+  }
+  pedirPosicaoAgora();
+  if(watchId !== null) return;
+  if(!("geolocation" in navigator)){
+    gpsStatus("Este navegador não tem localização. O cliente vê o status, mas não o mapa."); return;
+  }
+  gpsStatus("Pedindo permissão de localização…");
+  watchId = navigator.geolocation.watchPosition(pos => {
+    ultimaPosicao = {lat: pos.coords.latitude, lng: pos.coords.longitude,
+                     precisao: pos.coords.accuracy};
+    enviarPosicao();
+  }, err => {
+    gpsStatus("Localização bloqueada/sem sinal (" + err.message + "). " +
+      "Permita a localização no navegador para o cliente te ver no mapa.");
+  }, {enableHighAccuracy: true, maximumAge: 5000, timeout: 15000});
+  timerEnvio = setInterval(enviarPosicao, 4000);
+}
+function pararLocalizacao(){
+  if(watchId !== null && "geolocation" in navigator) navigator.geolocation.clearWatch(watchId);
+  watchId = null;
+  if(timerEnvio) clearInterval(timerEnvio);
+  timerEnvio = null;
+}
+
+confirmarPerfil();
+carregarLista();
+setInterval(carregarLista, 5000);
+</script>
+<style>body.modo-claro{background:#fff!important;color:#111!important}body.modo-claro .card,body.modo-claro .painel,body.modo-claro section,body.modo-claro header,body.modo-claro footer{background:#fff!important;color:#111!important;border-color:#ddd!important}body.modo-escuro{background:#0c0c0d!important;color:#f5f5f5!important}body.modo-escuro .card,body.modo-escuro .painel,body.modo-escuro section,body.modo-escuro header,body.modo-escuro footer{background:#17181a!important;color:#f5f5f5!important;border-color:#333!important}#btnTema{position:fixed;right:14px;bottom:14px;z-index:9999;border-radius:999px;padding:10px 14px;border:1px solid #888;background:#fff;color:#111;font-weight:700}</style><button id="btnTema" type="button">☀️ White</button><script>(function(){var t=localStorage.getItem("temaCardapio")||"escuro";function ap(){document.body.classList.toggle("modo-claro",t==="claro");document.body.classList.toggle("modo-escuro",t!=="claro");document.getElementById("btnTema").textContent=t==="claro"?"🌙 Dark":"☀️ White";localStorage.setItem("temaCardapio",t)}document.getElementById("btnTema").onclick=function(){t=t==="claro"?"escuro":"claro";ap()};ap()})();</script></body>
+</html>
