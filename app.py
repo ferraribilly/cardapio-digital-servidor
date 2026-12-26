@@ -4306,6 +4306,134 @@ except Exception as _erro_ifood:  # integração nunca derruba o cardápio
     print("Integração iFood não carregou:", _erro_ifood)
 
 
+
+# ---------- venda/ativacao: 7 dias gratis + compra + anti-abuso ----------
+def _lic_col(nome):
+    try:
+        store.garantir_conexao()
+        return store.db[nome] if store.db is not None else None
+    except Exception:
+        return None
+def _lic_ip():
+    return (request.headers.get("X-Forwarded-For","").split(",")[0].strip()
+            or request.remote_addr or "")
+def _lic_hash(v):
+    return hashlib.sha256(str(v or "").strip().lower().encode()).hexdigest()
+def _licenca_atual():
+    col=_lic_col("licenca")
+    return col.find_one({"_id":"licenca"}) if col is not None else None
+def _licenca_expirada():
+    lic=_licenca_atual()
+    return bool(lic and not lic.get("paga") and lic.get("valida_ate") is not None
+                and time.time()>float(lic["valida_ate"]))
+
+@app.before_request
+def _licenca_bloqueio_caixa():
+    if request.path in ("/caixa","/dono","/admin","/estoque") and _licenca_expirada():
+        return Response("""<!DOCTYPE html><html lang=pt-BR><head><meta charset=UTF-8>
+<meta name=viewport content="width=device-width,initial-scale=1"><title>Teste encerrado</title></head>
+<body style="font-family:system-ui;padding:24px;text-align:center">
+<h1>Seu teste grátis de 7 dias acabou</h1>
+<p>Para continuar usando o caixa, compre a ativação:</p>
+<p><a href="/ativacao" style="font-size:20px;font-weight:800">Comprar ativação →</a></p>
+</body></html>""", mimetype="text/html")
+
+@app.route("/api/ativacao/gratis", methods=["POST"])
+def api_ativacao_gratis_cardapio():
+    dados=request.get_json(force=True,silent=True) or {}
+    registro=str(dados.get("registro") or dados.get("whatsapp") or "").strip()
+    aparelho=str(dados.get("device_id") or "").strip()
+    if not registro:
+        return jsonify({"ok":False,"erro":"Informe seu WhatsApp."}),400
+    col=_lic_col("testes_gratis"); lic=_lic_col("licenca")
+    if col is None or lic is None:
+        return jsonify({"ok":False,"erro":"Banco indisponível agora."}),503
+    ip=_lic_ip()
+    ja=col.find_one({"$or":[{"ip":ip},{"registro_hash":_lic_hash(registro)}]
+                     +([{"aparelho":aparelho}] if aparelho else [])})
+    if ja:
+        return jsonify({"ok":False,"free_acabou":True,
+            "erro":"Seu uso grátis acabou. Para continuar, compre a ativação.",
+            "comprar":"/ativacao"}),403
+    chave="FREE-"+secrets.token_hex(8).upper(); valida_ate=time.time()+7*24*3600
+    col.insert_one({"ip":ip,"aparelho":aparelho,"registro_hash":_lic_hash(registro),
+                    "chave":chave,"criado_em":time.time(),"valida_ate":valida_ate})
+    lic.update_one({"_id":"licenca"},{"$set":{"chave":chave,"tipo":"gratis7d",
+        "paga":False,"valida_ate":valida_ate}},upsert=True)
+    return jsonify({"ok":True,"chave":chave,"valida_ate":valida_ate,"dias":7})
+
+@app.route("/api/ativacao/comprar", methods=["POST"])
+def api_ativacao_comprar_cardapio():
+    token=os.environ.get("ACCESS_TOKEN_LOJA","").strip()
+    preco=float(os.environ.get("PRECO_ATIVACAO","250") or 250)
+    if not token:
+        return jsonify({"ok":False,"erro":"Pagamento ainda não configurado (ACCESS_TOKEN_LOJA)."}),503
+    dados=request.get_json(force=True,silent=True) or {}
+    chave="ATIV-"+secrets.token_hex(8).upper()
+    base=request.host_url.rstrip("/")
+    pref={"items":[{"title":"Ativação cardápio digital","quantity":1,
+                     "unit_price":preco,"currency_id":"BRL"}],
+          "external_reference":chave,
+          "back_urls":{"success":base+"/ativacao/sucesso?chave="+chave,
+                       "failure":base+"/ativacao","pending":base+"/ativacao"},
+          "auto_return":"approved"}
+    req=urllib.request.Request("https://api.mercadopago.com/checkout/preferences",
+        data=json.dumps(pref).encode(),method="POST",
+        headers={"Authorization":"Bearer "+token,"Content-Type":"application/json"})
+    try:
+        with urllib.request.urlopen(req,timeout=20) as r:
+            resp=json.loads(r.read())
+    except Exception as e:
+        return jsonify({"ok":False,"erro":"Mercado Pago recusou: "+str(e)[:200]}),502
+    col=_lic_col("ativacoes")
+    if col is not None:
+        col.insert_one({"chave":chave,"status":"pendente","preco":preco,
+                        "criado_em":time.time()})
+    return jsonify({"ok":True,"chave":chave,"link":resp.get("init_point")})
+
+@app.route("/ativacao/sucesso")
+def ativacao_sucesso_cardapio():
+    chave=str(request.args.get("chave") or "").strip().upper()
+    col=_lic_col("ativacoes"); lic=_lic_col("licenca")
+    # confirma no Mercado Pago pelo external_reference antes de liberar
+    token=os.environ.get("ACCESS_TOKEN_LOJA","").strip(); aprovado=False
+    if token and chave:
+        try:
+            req=urllib.request.Request(
+              "https://api.mercadopago.com/v1/payments/search?external_reference="+chave,
+              headers={"Authorization":"Bearer "+token})
+            with urllib.request.urlopen(req,timeout=20) as r:
+                for pg in json.loads(r.read()).get("results",[]):
+                    if pg.get("status")=="approved": aprovado=True
+        except Exception:
+            pass
+    if aprovado and lic is not None:
+        lic.update_one({"_id":"licenca"},{"$set":{"chave":chave,"tipo":"paga",
+            "paga":True,"valida_ate":None}},upsert=True)
+        if col is not None: col.update_one({"chave":chave},{"$set":{"status":"approved"}})
+        return Response("<h1>✅ Ativação confirmada!</h1><p>Uso liberado sem prazo. <a href='/caixa'>Abrir o caixa</a></p>",mimetype="text/html")
+    return Response("<h1>Pagamento ainda não confirmado</h1><p>Se já pagou, recarregue em instantes. <a href='/ativacao'>Voltar</a></p>",mimetype="text/html")
+
+@app.route("/ativacao")
+def ativacao_cardapio():
+    return Response("""<!DOCTYPE html><html lang=pt-BR><head><meta charset=UTF-8>
+<meta name=viewport content="width=device-width,initial-scale=1"><title>Ativação</title></head>
+<body style="font-family:system-ui;background:#0b0d11;color:#fff;padding:24px;max-width:560px;margin:auto">
+<h1>Cardápio Digital</h1>
+<p>Teste grátis de <b>7 dias</b> (uma vez só) ou compre a ativação sem prazo.</p>
+<input id=reg placeholder="Seu WhatsApp" style="width:100%;padding:14px;border-radius:12px">
+<button id=bf style="width:100%;padding:16px;margin-top:12px;border-radius:12px;background:#22c55e;color:#fff;font-weight:800;border:0">Pegar 7 dias grátis</button>
+<button id=bc style="width:100%;padding:16px;margin-top:12px;border-radius:12px;background:#009ee3;color:#fff;font-weight:800;border:0">Comprar ativação (Mercado Pago)</button>
+<p id=msg></p>
+<script>
+let dev=localStorage.getItem("aparelho_id");if(!dev){dev=Math.random().toString(36).slice(2)+Date.now();localStorage.setItem("aparelho_id",dev)}
+const msg=document.getElementById("msg");
+document.getElementById("bf").onclick=async()=>{const r=await(await fetch("/api/ativacao/gratis",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({registro:document.getElementById("reg").value,device_id:dev})})).json();
+msg.textContent=r.ok?("Teste ativado por 7 dias! Chave: "+r.chave):(r.erro||"Erro.")};
+document.getElementById("bc").onclick=async()=>{const r=await(await fetch("/api/ativacao/comprar",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"})).json();
+if(r.ok&&r.link)location.href=r.link;else msg.textContent=r.erro||"Erro."};
+</script></body></html>""",mimetype="text/html")
+
 if __name__ == "__main__":
     porta = int(os.environ.get("PORT", "5000"))
     print(f"Cardápio Digital rodando: cardápio em http://127.0.0.1:{porta}/cardapio "
