@@ -1,0 +1,863 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>iFood — {{ nome_loja }}</title>
+<style>
+  /* Material Symbols Rounded (subset embutido dos icones usados, carrega sempre) */
+@font-face{font-family:'Material Symbols Rounded';font-style:normal;font-weight:400;font-display:block;src:url(data:font/woff2;base64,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) format('woff2');}
+  *{box-sizing:border-box}
+  html,body{overflow-x:hidden}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    background:{{ tema.get('fundo','#0d0d0f') }};color:{{ tema.get('texto','#f5f0e6') }};
+    -webkit-text-size-adjust:100%;touch-action:manipulation}
+  .material-symbols-rounded{font-family:"Material Symbols Rounded";font-weight:normal;
+    font-style:normal;font-size:20px;line-height:1;letter-spacing:normal;
+    text-transform:none;display:inline-block;white-space:nowrap;direction:ltr;
+    -webkit-font-smoothing:antialiased;vertical-align:-4px}
+  header{position:sticky;top:0;z-index:20;background:{{ tema.get('fundo','#0d0d0f') }};
+    border-bottom:1px solid {{ tema.get('borda','#333') }};padding:10px 12px 0}
+  .topo{max-width:1280px;margin:0 auto;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .topo h1{font-size:20px;margin:0;flex:1;min-width:0}
+  .topo h1 .vermelho{color:#ea1d2c}
+  .voltar{color:{{ tema.get('texto','#f5f0e6') }};text-decoration:none;font-size:14px;
+    border:1px solid {{ tema.get('borda','#333') }};border-radius:10px;padding:8px 12px}
+  nav.subabas{max-width:1280px;margin:10px auto 0;display:flex;gap:6px;overflow-x:auto;
+    padding-bottom:10px;scrollbar-width:none}
+  nav.subabas::-webkit-scrollbar{display:none}
+  nav.subabas button{flex:0 0 auto;border:1px solid {{ tema.get('borda','#333') }};
+    background:{{ tema.get('card','#1a1a1e') }};color:{{ tema.get('texto','#f5f0e6') }};
+    border-radius:999px;padding:9px 14px;font-size:14px;cursor:pointer}
+  nav.subabas button.ativa{background:#ea1d2c;border-color:#ea1d2c;color:#fff;font-weight:700}
+  main{max-width:1280px;margin:0 auto;padding:14px 12px 40px}
+  .grade{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+  @media(min-width:900px){.grade{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .card{background:{{ tema.get('card','#1a1a1e') }};border:1px solid {{ tema.get('borda','#333') }};
+    border-radius:14px;padding:16px;min-width:0}
+  .card h2{margin:0 0 8px;font-size:17px}
+  .card p{margin:6px 0;font-size:14px;line-height:1.45;opacity:.92;overflow-wrap:anywhere}
+  .aviso{border:1px solid #b8860b;background:rgba(255,193,7,.12);border-radius:12px;
+    padding:12px;font-size:14px;line-height:1.45}
+  .erro{border-color:#ea1d2c;background:rgba(234,29,44,.12)}
+  .ok{border-color:#2e9e4f;background:rgba(46,158,79,.14)}
+  button.acao{background:#ea1d2c;color:#fff;border:0;border-radius:11px;padding:12px 16px;
+    font-size:15px;font-weight:700;cursor:pointer;min-height:46px}
+  button.secundario{background:transparent;color:{{ tema.get('texto','#f5f0e6') }};
+    border:1px solid {{ tema.get('borda','#333') }};border-radius:11px;padding:11px 14px;
+    font-size:14px;cursor:pointer;min-height:44px}
+  button:disabled{opacity:.55}
+  .linha{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
+  label{font-size:13px;display:block;margin:10px 0 4px}
+  input,select,textarea{width:100%;font-size:16px;padding:11px;border-radius:10px;
+    border:1px solid {{ tema.get('borda','#333') }};
+    background:{{ tema.get('fundo','#0d0d0f') }};color:{{ tema.get('texto','#f5f0e6') }}}
+  textarea{min-height:90px;font-family:ui-monospace,monospace;font-size:13px}
+  .codigo{font-size:30px;font-weight:800;letter-spacing:3px;text-align:center;
+    padding:14px;border:1px dashed {{ tema.get('borda','#333') }};border-radius:12px;
+    overflow-wrap:anywhere}
+  .item-produto,.pedido,.avaliacao{border:1px solid {{ tema.get('borda','#333') }};
+    border-radius:12px;padding:12px;margin:10px 0;min-width:0}
+  .item-produto .cab{display:flex;gap:10px;align-items:flex-start}
+  .item-produto img{width:64px;height:64px;object-fit:cover;border-radius:10px;flex:0 0 auto}
+  .item-produto .nome{font-weight:700;overflow-wrap:anywhere}
+  .mini{font-size:12.5px;opacity:.85;overflow-wrap:anywhere}
+  .campos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  @media(min-width:900px){.campos{grid-template-columns:repeat(4,minmax(0,1fr))}}
+  .selo{display:inline-block;border-radius:999px;padding:2px 9px;font-size:12px;
+    background:rgba(234,29,44,.16);color:#ff6b76;font-weight:700}
+  .selo.verde{background:rgba(46,158,79,.18);color:#5fd08a}
+  pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px;max-height:420px;
+    overflow:auto;background:rgba(127,127,127,.08);border-radius:10px;padding:10px}
+  .oculto{display:none!important}
+  #msg{position:sticky;top:8px;z-index:30}
+  .modal-fundo{position:fixed;inset:0;background:rgba(0,0,0,.62);z-index:50;
+    display:flex;align-items:center;justify-content:center;padding:16px}
+  .modal{background:{{ tema.get('card','#1a1a1e') }};color:{{ tema.get('texto','#f5f0e6') }};
+    border-radius:16px;padding:20px;max-width:440px;width:100%}
+</style>
+</head>
+<body>
+<header>
+  <div class="topo">
+    <h1><span class="material-symbols-rounded">delivery_dining</span>
+      <span class="vermelho">iFood</span> — {{ nome_loja }}</h1>
+    <a class="voltar" href="{{ voltar_url }}">
+      <span class="material-symbols-rounded">arrow_back</span> Voltar ao painel</a>
+  </div>
+  <nav class="subabas" aria-label="Áreas do iFood">
+    <button data-aba="conectar" class="ativa" onclick="mostrarAba('conectar')">
+      <span class="material-symbols-rounded">link</span> Conectar</button>
+    <button data-aba="produtos" onclick="mostrarAba('produtos')">
+      <span class="material-symbols-rounded">inventory_2</span> Produtos</button>
+    <button data-aba="pedidos" onclick="mostrarAba('pedidos')">
+      <span class="material-symbols-rounded">receipt_long</span> Pedidos</button>
+    <button data-aba="loja" onclick="mostrarAba('loja')">
+      <span class="material-symbols-rounded">storefront</span> Loja</button>
+    <button data-aba="financeiro" onclick="mostrarAba('financeiro')">
+      <span class="material-symbols-rounded">payments</span> Financeiro</button>
+    <button data-aba="avaliacoes" onclick="mostrarAba('avaliacoes')">
+      <span class="material-symbols-rounded">star</span> Avaliações</button>
+    <button data-aba="promocoes" onclick="mostrarAba('promocoes')">
+      <span class="material-symbols-rounded">sell</span> Promoções</button>
+    <button data-aba="mais" onclick="mostrarAba('mais')">
+      <span class="material-symbols-rounded">more_horiz</span> Mais</button>
+  </nav>
+</header>
+<main>
+  <div id="msg"></div>
+
+  <section id="aba-conectar">
+    <div class="grade">
+      <div class="card">
+        <h2><span class="material-symbols-rounded">link</span> Conectar a loja</h2>
+        <div id="statusConexao"><p>Carregando…</p></div>
+        <div class="linha">
+          <button class="acao" id="btnCodigo" onclick="gerarCodigo()">
+            <span class="material-symbols-rounded">pin</span> Gerar códigozinho</button>
+          <button class="secundario oculto" id="btnDesconectar" onclick="desconectar()">
+            <span class="material-symbols-rounded">link_off</span> Desconectar</button>
+        </div>
+        <div id="blocoCodigo" class="oculto">
+          <p>1) Abra o link e autorize no Portal do Parceiro (vale poucos minutos):</p>
+          <p><a id="linkCodigo" href="#" target="_blank" rel="noopener">Abrir Portal do Parceiro</a></p>
+          <div class="codigo" id="codigoVinculo"></div>
+          <label for="codigoAutorizacao">2) Cole o código de autorização que o portal devolver</label>
+          <input id="codigoAutorizacao" autocomplete="off" placeholder="Código de autorização">
+          <div class="linha">
+            <button class="acao" onclick="confirmarCodigo()">
+              <span class="material-symbols-rounded">check_circle</span> Confirmar conexão</button>
+          </div>
+        </div>
+        <div id="blocoLojas" class="oculto">
+          <label for="selectLoja">Qual loja é deste cardápio?</label>
+          <select id="selectLoja"></select>
+          <div class="linha"><button class="acao" onclick="escolherLoja()">Vincular esta loja</button></div>
+        </div>
+      </div>
+      <div class="card">
+        <h2><span class="material-symbols-rounded">info</span> Como funciona</h2>
+        <p>O dono nunca entrega senha: ele autoriza pelo códigozinho no Portal
+           do Parceiro dele. O acesso fica guardado só no servidor.</p>
+        <p>Depois de conectar: traga os produtos na aba <b>Produtos</b> (com
+           conferência de estoque e custo) e veja os pedidos na aba
+           <b>Pedidos</b> — o sistema busca eventos a cada 30 segundos e
+           avisa no aparelho quando chega pedido novo.</p>
+        <p>Cada módulo do iFood (catálogo, pedidos, financeiro…) precisa de
+           homologação da aplicação. Módulo sem liberação mostra aviso aqui,
+           sem quebrar o resto do cardápio.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="aba-produtos" class="oculto">
+    <div class="card">
+      <h2><span class="material-symbols-rounded">inventory_2</span> Trazer produtos do iFood</h2>
+      <p>Puxa catálogo, categorias, foto, preço e adicionais. Confira
+         quantidade em estoque, custo e preço de venda aqui no cardápio
+         (o iFood não guarda custo nem estoque físico), desmarque o que
+         não entra e confirme. Reimportar não duplica: casa pelo código
+         do produto e pelo nome.</p>
+      <div class="linha">
+        <button class="acao" onclick="buscarCatalogo()">
+          <span class="material-symbols-rounded">download</span> Buscar produtos no iFood</button>
+        <button class="secundario oculto" id="btnImportar" onclick="importarCatalogo()">
+          <span class="material-symbols-rounded">done_all</span> Confirmar importação</button>
+      </div>
+      <div id="listaCatalogo"></div>
+    </div>
+    <div class="card" style="margin-top:12px">
+      <h2><span class="material-symbols-rounded">tune</span> Catálogo avançado</h2>
+      <p>Preço/status de item e adicional, quantidade máxima vendável,
+         itens vendáveis/bloqueados e versão do catálogo. Ações que
+         escrevem usam o JSON abaixo (formato da documentação do iFood).</p>
+      <div class="campos">
+        <div><label>Ação</label><select id="acaoCatalogo">
+          <option value="versao">Versão do catálogo</option>
+          <option value="vendaveis">Itens vendáveis</option>
+          <option value="bloqueados">Itens bloqueados</option>
+          <option value="produtos">Listar produtos</option>
+          <option value="preco_item">Alterar preço de item</option>
+          <option value="status_item">Pausar/reativar item</option>
+          <option value="codigo_item">Código PDV do item</option>
+          <option value="preco_adicional">Preço de adicional</option>
+          <option value="status_adicional">Pausar/reativar adicional</option>
+          <option value="estoque_vendavel">Quantidade máxima vendável</option>
+          <option value="criar_categoria">Criar categoria</option>
+          <option value="salvar_item">Criar/atualizar item completo</option>
+        </select></div>
+        <div><label>catalogId (se pedir)</label><input id="catalogId"></div>
+      </div>
+      <label>Dados (JSON)</label>
+      <textarea id="dadosCatalogo" placeholder='{"id":"...","price":{"value":10.00}}'></textarea>
+      <div class="linha"><button class="secundario" onclick="acaoCatalogo()">Executar</button></div>
+      <pre id="resultadoCatalogo" class="oculto"></pre>
+    </div>
+  </section>
+
+  <section id="aba-pedidos" class="oculto">
+    <div class="card">
+      <h2><span class="material-symbols-rounded">receipt_long</span> Pedidos do iFood</h2>
+      <p>Atualiza sozinho a cada 30 segundos no servidor. Confirmar o
+         pedido baixa o estoque uma vez só; cancelamento confirmado
+         devolve. Confirme em até 8 minutos.</p>
+      <div class="linha">
+        <button class="acao" onclick="sincronizarPedidos()">
+          <span class="material-symbols-rounded">sync</span> Buscar pedidos agora</button>
+        <button class="secundario" onclick="carregarPedidos()">
+          <span class="material-symbols-rounded">refresh</span> Atualizar lista</button>
+      </div>
+      <div id="listaPedidos"><p>Carregando…</p></div>
+    </div>
+  </section>
+
+  <section id="aba-loja" class="oculto">
+    <div class="grade">
+      <div class="card">
+        <h2><span class="material-symbols-rounded">storefront</span> Loja no iFood</h2>
+        <div class="linha"><button class="acao" onclick="carregarLoja()">
+          <span class="material-symbols-rounded">refresh</span> Ver status, horários e pausas</button></div>
+        <pre id="resultadoLoja" class="oculto"></pre>
+      </div>
+      <div class="card">
+        <h2><span class="material-symbols-rounded">pause_circle</span> Pausa temporária</h2>
+        <label>Começo</label><input id="pausaInicio" type="datetime-local">
+        <label>Fim</label><input id="pausaFim" type="datetime-local">
+        <label>Motivo</label><input id="pausaDescricao" placeholder="Ex.: cozinha cheia">
+        <div class="linha"><button class="acao" onclick="criarPausa()">Pausar loja</button></div>
+        <label>Remover pausa (id)</label><input id="pausaId">
+        <div class="linha"><button class="secundario" onclick="removerPausa()">Remover pausa</button></div>
+      </div>
+      <div class="card">
+        <h2><span class="material-symbols-rounded">schedule</span> Horários e tempo de preparo</h2>
+        <p>Edite o JSON no mesmo formato que a consulta da loja devolve
+           (horários substituem a semana inteira).</p>
+        <label>Horários (JSON)</label><textarea id="dadosHorarios"></textarea>
+        <div class="linha"><button class="secundario" onclick="salvarHorarios()">Salvar horários</button></div>
+        <label>Tempo de preparo (JSON)</label><textarea id="dadosPreparo"></textarea>
+        <div class="linha">
+          <button class="secundario" onclick="salvarPreparo()">Salvar tempo de preparo</button>
+          <button class="secundario" onclick="checkinQr()">QR de check-in (mercado)</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="aba-financeiro" class="oculto">
+    <div class="card">
+      <h2><span class="material-symbols-rounded">payments</span> Financeiro e conciliação</h2>
+      <p>Vendas, repasse e lançamentos do iFood, separados do Pix e do
+         Mercado Pago do cardápio próprio.</p>
+      <div class="campos">
+        <div><label>Tipo</label><select id="tipoFinanceiro">
+          <option value="vendas">Vendas do período</option>
+          <option value="repasse">Repasse (settlement)</option>
+          <option value="pagamentos">Pagamentos</option>
+          <option value="ocorrencias">Ocorrências</option>
+          <option value="cancelamentos">Cancelamentos</option>
+          <option value="recebiveis">Recebíveis</option>
+          <option value="ajustes_venda">Ajustes de venda</option>
+          <option value="beneficios">Benefícios/subsídios</option>
+          <option value="taxas_manutencao">Taxas de manutenção</option>
+          <option value="imposto_renda">Imposto de renda</option>
+        </select></div>
+        <div><label>De</label><input id="finInicio" type="date"></div>
+        <div><label>Até</label><input id="finFim" type="date"></div>
+      </div>
+      <div class="linha"><button class="acao" onclick="carregarFinanceiro()">
+        <span class="material-symbols-rounded">search</span> Consultar</button></div>
+      <div id="resumoFinanceiro"></div>
+      <pre id="resultadoFinanceiro" class="oculto"></pre>
+      <h2 style="margin-top:18px">Arquivo de conciliação do mês</h2>
+      <div class="campos">
+        <div><label>Competência (AAAA-MM)</label><input id="concCompetencia" placeholder="2026-12"></div>
+        <div><label>requestId (pra consultar)</label><input id="concRequestId"></div>
+      </div>
+      <div class="linha">
+        <button class="secundario" onclick="pedirConciliacao()">Pedir arquivo</button>
+        <button class="secundario" onclick="consultarConciliacao()">Consultar pedido</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="aba-avaliacoes" class="oculto">
+    <div class="card">
+      <h2><span class="material-symbols-rounded">star</span> Avaliações</h2>
+      <div class="linha"><button class="acao" onclick="carregarAvaliacoes()">
+        <span class="material-symbols-rounded">refresh</span> Ver avaliações</button></div>
+      <div id="resumoAvaliacoes"></div>
+      <div id="listaAvaliacoes"></div>
+    </div>
+  </section>
+
+  <section id="aba-promocoes" class="oculto">
+    <div class="grade">
+      <div class="card">
+        <h2><span class="material-symbols-rounded">sell</span> Promoções no iFood</h2>
+        <div class="linha"><button class="acao" onclick="carregarPromocoes()">
+          <span class="material-symbols-rounded">refresh</span> Listar promoções</button></div>
+        <pre id="resultadoPromocoes" class="oculto"></pre>
+      </div>
+      <div class="card">
+        <h2>Criar / importar promoção</h2>
+        <p>JSON no formato da documentação (tipo, desconto, datas, itens
+           por EAN/SKU). Desconto máximo de 70% do preço de catálogo.</p>
+        <textarea id="dadosPromocao" placeholder='{"channels":["IFOOD-APP"],"promotionType":"PERCENTAGE","discountValue":10}'></textarea>
+        <div class="linha">
+          <button class="secundario" onclick="criarPromocao()">Criar promoção</button>
+          <button class="secundario" onclick="importarPromocoes()">Importar em lote</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="aba-mais" class="oculto">
+    <div class="grade">
+      <div class="card">
+        <h2><span class="material-symbols-rounded">bar_chart</span> Analytics (D-1)</h2>
+        <p>Indicadores de ontem pra trás: GMV, pedidos por status e canal,
+           dia da semana. Precisa de homologação própria (BI).</p>
+        <div class="campos">
+          <div><label>De</label><input id="anaInicio" type="date"></div>
+          <div><label>Até</label><input id="anaFim" type="date"></div>
+        </div>
+        <div class="linha"><button class="acao" onclick="carregarAnalytics()">Consultar</button></div>
+        <pre id="resultadoAnalytics" class="oculto"></pre>
+      </div>
+      <div class="card">
+        <h2><span class="material-symbols-rounded">two_wheeler</span> Entregador iFood (Shipping)</h2>
+        <p>Chamar entregador do iFood pra pedido da plataforma ou criado
+           fora dele. A cobrança é do contrato da loja com o iFood.</p>
+        <label>ID do pedido iFood</label><input id="shipOrderId">
+        <div class="linha">
+          <button class="secundario" onclick="entregaAcao('disponibilidade_pedido')">Ver disponibilidade</button>
+          <button class="acao" onclick="entregaAcao('pedir_entregador')">Pedir entregador</button>
+          <button class="secundario" onclick="entregaAcao('cancelar_pedido_entregador')">Cancelar pedido de entregador</button>
+          <button class="secundario" onclick="entregaAcao('cancelar_entrega')">Cancelar entrega</button>
+        </div>
+        <label>Criar entrega de pedido externo (JSON)</label>
+        <textarea id="dadosShipping"></textarea>
+        <div class="linha"><button class="secundario" onclick="entregaAcao('criar')">Criar entrega</button></div>
+        <pre id="resultadoShipping" class="oculto"></pre>
+      </div>
+      <div class="card">
+        <h2><span class="material-symbols-rounded">route</span> Logística (entregador próprio)</h2>
+        <label>ID do pedido iFood</label><input id="logOrderId">
+        <label>Dados (JSON, ex.: entregador ou código de entrega)</label>
+        <textarea id="dadosLogistica"></textarea>
+        <div class="linha">
+          <button class="secundario" onclick="logistica('detalhe')">Detalhe</button>
+          <button class="secundario" onclick="logistica('assignDriver')">Atribuir entregador</button>
+          <button class="secundario" onclick="logistica('goingToOrigin')">Indo pra loja</button>
+          <button class="secundario" onclick="logistica('arrivedAtOrigin')">Chegou na loja</button>
+          <button class="secundario" onclick="logistica('dispatch')">Saiu pra entrega</button>
+          <button class="secundario" onclick="logistica('arrivedAtDestination')">Chegou no cliente</button>
+          <button class="secundario" onclick="logistica('verifyDeliveryCode')">Validar código</button>
+        </div>
+        <pre id="resultadoLogistica" class="oculto"></pre>
+      </div>
+      <div class="card">
+        <h2><span class="material-symbols-rounded">shopping_basket</span> Mercado: picking e item</h2>
+        <p>Só pra loja de mercado/farmácia/pet com módulo liberado.
+           Hamburgueria e bar não usam.</p>
+        <label>ID do pedido (picking)</label><input id="pickOrderId">
+        <label>uniqueId do item</label><input id="pickUniqueId">
+        <label>Dados (JSON)</label><textarea id="dadosPicking"></textarea>
+        <div class="linha">
+          <button class="secundario" onclick="picking('iniciar')">Começar separação</button>
+          <button class="secundario" onclick="picking('adicionar')">Adicionar item</button>
+          <button class="secundario" onclick="picking('modificar')">Modificar</button>
+          <button class="secundario" onclick="picking('substituir')">Substituir</button>
+          <button class="secundario" onclick="picking('remover')">Remover</button>
+          <button class="acao" onclick="picking('finalizar')">Finalizar separação</button>
+        </div>
+        <label>Ingestão de itens de mercado (JSON)</label>
+        <textarea id="dadosItemMercado"></textarea>
+        <div class="linha">
+          <button class="secundario" onclick="itemMercado('POST')">Criar/reativar itens</button>
+          <button class="secundario" onclick="itemMercado('PATCH')">Atualizar preço/estoque</button>
+        </div>
+        <pre id="resultadoMercado" class="oculto"></pre>
+      </div>
+    </div>
+  </section>
+</main>
+<div id="modal"></div>
+<script>
+const $ = id => document.getElementById(id);
+function esc(t){return String(t ?? "").replace(/[&<>"']/g, c =>
+  ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function moeda(v){return "R$ " + Number(v||0).toFixed(2).replace(".",",");}
+function msg(texto, tipo){
+  $("msg").innerHTML = texto
+    ? `<div class="aviso ${tipo||""}" role="status">${esc(texto)}</div>` : "";
+  if(texto) window.scrollTo({top:0, behavior:"smooth"});
+}
+async function api(caminho, opcoes){
+  const r = await fetch(caminho, Object.assign(
+    {headers:{"Content-Type":"application/json"}}, opcoes||{}));
+  const d = await r.json().catch(() => ({}));
+  if(!r.ok || d.ok === false) throw new Error(d.erro || ("Erro " + r.status));
+  return d;
+}
+function mostrarJson(id, dados){
+  const el = $(id); el.classList.remove("oculto");
+  el.textContent = typeof dados === "string" ? dados
+    : JSON.stringify(dados, null, 2);
+}
+function confirmar(titulo, texto){
+  return new Promise(resolve => {
+    $("modal").innerHTML = `<div class="modal-fundo"><div class="modal">
+      <h2>${esc(titulo)}</h2><p>${esc(texto)}</p>
+      <div class="linha"><button class="acao" id="modalSim">Confirmar</button>
+      <button class="secundario" id="modalNao">Cancelar</button></div></div></div>`;
+    $("modalSim").onclick = () => {$("modal").innerHTML=""; resolve(true);};
+    $("modalNao").onclick = () => {$("modal").innerHTML=""; resolve(false);};
+  });
+}
+function mostrarAba(aba){
+  document.querySelectorAll("nav.subabas button").forEach(b =>
+    b.classList.toggle("ativa", b.dataset.aba === aba));
+  ["conectar","produtos","pedidos","loja","financeiro","avaliacoes",
+   "promocoes","mais"].forEach(a =>
+    $("aba-"+a).classList.toggle("oculto", a !== aba));
+  if(aba === "pedidos") carregarPedidos();
+}
+
+// ---- conectar ----
+async function carregarStatus(){
+  try{
+    const d = await api("/api/dono/ifood/status");
+    let html = "";
+    if(d.aviso_configuracao) html += `<div class="aviso erro">${esc(d.aviso_configuracao)}</div>`;
+    if(d.conectado){
+      html += `<p><span class="selo verde">Conectado</span>
+        <b>${esc(d.merchantNome || "Loja iFood")}</b></p>
+        <p class="mini">Loja ${esc(d.merchantId)} · desde ${esc((d.conectado_em||"").slice(0,10))}</p>`;
+      $("btnDesconectar").classList.remove("oculto");
+    }else{
+      html += `<p><span class="selo">Não conectado</span></p>
+        <p>Gere o códigozinho, autorize no Portal do Parceiro e cole o
+           código de volta. Sem senha, sem compartilhar acesso.</p>`;
+      $("btnDesconectar").classList.add("oculto");
+    }
+    if(d.ultimo_polling) html += `<p class="mini">Última busca de pedidos: ${esc(d.ultimo_polling.replace("T"," ").slice(0,19))}</p>`;
+    if(d.ultimo_erro) html += `<div class="aviso">${esc(d.ultimo_erro)}</div>`;
+    $("statusConexao").innerHTML = html;
+    if(d.codigo_pendente){
+      $("blocoCodigo").classList.remove("oculto");
+      $("codigoVinculo").textContent = d.codigo_pendente;
+      if(d.link_pendente) $("linkCodigo").href = d.link_pendente;
+    }
+    if(d.aguardando_loja && d.lojas.length){
+      $("blocoLojas").classList.remove("oculto");
+      $("selectLoja").innerHTML = d.lojas.map(l =>
+        `<option value="${esc(l.id)}">${esc(l.nome || l.id)}</option>`).join("");
+    }
+  }catch(e){ msg(e.message, "erro"); }
+}
+async function gerarCodigo(){
+  try{
+    msg("");
+    const d = await api("/api/dono/ifood/conectar/codigo", {method:"POST", body:"{}"});
+    $("blocoCodigo").classList.remove("oculto");
+    $("codigoVinculo").textContent = d.userCode;
+    $("linkCodigo").href = d.verificationUrlComplete || d.verificationUrl || "#";
+    msg(d.mensagem, "ok");
+  }catch(e){ msg(e.message, "erro"); }
+}
+async function confirmarCodigo(){
+  try{
+    const d = await api("/api/dono/ifood/conectar/confirmar", {method:"POST",
+      body: JSON.stringify({authorizationCode: $("codigoAutorizacao").value})});
+    msg(d.mensagem, "ok");
+    $("blocoCodigo").classList.add("oculto");
+    carregarStatus();
+  }catch(e){ msg(e.message, "erro"); }
+}
+async function escolherLoja(){
+  try{
+    await api("/api/dono/ifood/conectar/loja", {method:"POST",
+      body: JSON.stringify({merchantId: $("selectLoja").value})});
+    $("blocoLojas").classList.add("oculto");
+    msg("Loja iFood conectada!", "ok"); carregarStatus();
+  }catch(e){ msg(e.message, "erro"); }
+}
+async function desconectar(){
+  if(!await confirmar("Desconectar o iFood?",
+      "Os produtos e pedidos já trazidos continuam no cardápio. Pra voltar, é só conectar de novo pelo códigozinho.")) return;
+  try{
+    const d = await api("/api/dono/ifood/desconectar", {method:"POST", body:"{}"});
+    msg(d.mensagem, "ok"); carregarStatus();
+  }catch(e){ msg(e.message, "erro"); }
+}
+
+// ---- produtos ----
+let itensCatalogo = [];
+async function buscarCatalogo(){
+  try{
+    msg("Buscando produtos no iFood…");
+    const d = await api("/api/dono/ifood/catalogo/preview");
+    itensCatalogo = d.itens || [];
+    msg(itensCatalogo.length
+      ? `${itensCatalogo.length} produto(s) encontrados. Confira estoque, custo e preço e confirme a importação.`
+      : (d.mensagem || "Nenhum produto encontrado."), "ok");
+    $("btnImportar").classList.toggle("oculto", !itensCatalogo.length);
+    $("listaCatalogo").innerHTML = itensCatalogo.map((item, i) => `
+      <div class="item-produto">
+        <div class="cab">
+          ${item.imagem_url ? `<img src="${esc(item.imagem_url)}" alt="" onerror="this.remove()">` : ""}
+          <div style="flex:1;min-width:0">
+            <label style="margin:0"><input type="checkbox" id="inc-${i}" checked
+              style="width:auto"> <span class="nome">${esc(item.nome)}</span></label>
+            <div class="mini">${esc(item.categoria)} · iFood ${moeda(item.preco_ifood)}
+              ${item.status ? "· " + esc(item.status) : ""}
+              ${item.existente_id ? `· <span class="selo verde">já existe: ${esc(item.existente_nome)} (estoque ${item.estoque_atual})</span>` : ""}</div>
+            <div class="mini">${esc(item.descricao || "")}</div>
+            ${(item.adicionais||[]).map(g => `<div class="mini"><b>${esc(g.nome)}</b>
+              (min ${g.minimo} · max ${g.maximo}): ${g.opcoes.map(o =>
+                esc(o.nome) + " " + moeda(o.preco)).join(", ")}</div>`).join("")}
+          </div>
+        </div>
+        <div class="campos">
+          <div><label>Preço de venda aqui</label>
+            <input id="preco-${i}" type="number" step="0.01" min="0" value="${item.preco_atual ?? item.preco_ifood}"></div>
+          <div><label>Custo</label>
+            <input id="custo-${i}" type="number" step="0.01" min="0" value="0"></div>
+          <div><label>Quantidade em estoque</label>
+            <input id="qtd-${i}" type="number" min="0" value="${item.existente_id ? item.estoque_atual : 0}"></div>
+          <div><label>Estoque ao importar</label><select id="modo-${i}">
+            <option value="definir">Definir esta quantidade</option>
+            <option value="somar">Somar ao estoque atual</option>
+            <option value="manter">Manter estoque atual</option>
+          </select></div>
+        </div>
+      </div>`).join("");
+  }catch(e){ msg(e.message, "erro"); }
+}
+async function importarCatalogo(){
+  const itens = itensCatalogo.map((item, i) => Object.assign({}, item, {
+    incluir: $("inc-"+i).checked,
+    preco: $("preco-"+i).value, custo: $("custo-"+i).value,
+    quantidade: $("qtd-"+i).value, estoque_modo: $("modo-"+i).value,
+    ativo: item.status !== "UNAVAILABLE",
+  }));
+  if(!await confirmar("Importar produtos?",
+      "Produtos marcados entram/atualizam no cardápio com o estoque conferido. Nada é apagado.")) return;
+  try{
+    const d = await api("/api/dono/ifood/catalogo/importar", {method:"POST",
+      body: JSON.stringify({itens})});
+    msg(d.mensagem + ((d.erros||[]).length ? " Erros: " + d.erros.join(" ") : ""),
+        d.erros && d.erros.length ? "" : "ok");
+    buscarCatalogo();
+  }catch(e){ msg(e.message, "erro"); }
+}
+async function acaoCatalogo(){
+  try{
+    const dados = $("dadosCatalogo").value.trim()
+      ? JSON.parse($("dadosCatalogo").value) : null;
+    const d = await api("/api/dono/ifood/catalogo/acao", {method:"POST",
+      body: JSON.stringify({acao: $("acaoCatalogo").value,
+        catalogId: $("catalogId").value, dados})});
+    mostrarJson("resultadoCatalogo", d.resultado);
+    msg("Ação de catálogo concluída.", "ok");
+  }catch(e){ msg(e.message, "erro"); }
+}
+
+// ---- pedidos ----
+const STATUS_PEDIDO = {PLACED:"Novo", PLC:"Novo", CONFIRMED:"Confirmado",
+  PREPARATION_STARTED:"Preparando", READY_TO_PICKUP:"Pronto",
+  DISPATCHED:"Saiu pra entrega", CONCLUDED:"Concluído",
+  CANCELLED:"Cancelado", CANCELLATION_REQUESTED:"Cancelamento pedido"};
+async function carregarPedidos(){
+  try{
+    const d = await api("/api/dono/ifood/pedidos");
+    const pedidos = d.pedidos || [];
+    $("listaPedidos").innerHTML = pedidos.length ? pedidos.map(p => `
+      <div class="pedido">
+        <div class="linha" style="margin:0">
+          <b>Pedido ${esc(p.displayId || p.orderId.slice(0,8))}</b>
+          <span class="selo ${p.status==="CANCELLED" ? "" : "verde"}">
+            ${esc(STATUS_PEDIDO[p.status] || p.status || "")}</span>
+          <span>${moeda(p.total)}</span>
+        </div>
+        <p class="mini">${esc(p.cliente)} ${p.telefone ? "· " + esc(p.telefone) : ""}
+          ${p.endereco ? "<br>" + esc(p.endereco) : ""}
+          <br>${esc((p.criado_em||"").replace("T"," ").slice(0,19))}</p>
+        ${(p.itens||[]).map(i => `<p style="margin:3px 0">${i.quantidade}×
+          ${esc(i.nome)} — ${moeda(i.preco)}
+          ${(i.adicionais||[]).map(a => `<br><span class="mini">+ ${a.quantidade}× ${esc(a.nome)} ${moeda(a.preco)}</span>`).join("")}
+          ${i.observacao ? `<br><span class="mini">Obs.: ${esc(i.observacao)}</span>` : ""}</p>`).join("")}
+        ${p.estoque_baixado ? '<p class="mini">Estoque baixado ✓</p>' : ""}
+        <div class="linha">
+          <button class="acao" onclick="acaoPedido('${esc(p.orderId)}','confirmar')">Confirmar</button>
+          <button class="secundario" onclick="acaoPedido('${esc(p.orderId)}','preparando')">Preparando</button>
+          <button class="secundario" onclick="acaoPedido('${esc(p.orderId)}','pronto')">Pronto</button>
+          <button class="secundario" onclick="acaoPedido('${esc(p.orderId)}','despachar')">Despachar</button>
+          <button class="secundario" onclick="rastreioPedido('${esc(p.orderId)}')">Rastreio</button>
+          <button class="secundario" onclick="cancelarPedido('${esc(p.orderId)}')">Cancelar…</button>
+        </div>
+        <pre id="extra-${esc(p.orderId)}" class="oculto"></pre>
+      </div>`).join("")
+      : "<p>Nenhum pedido do iFood ainda. Conecte a loja e busque pedidos.</p>";
+  }catch(e){ msg(e.message, "erro"); }
+}
+async function sincronizarPedidos(){
+  try{
+    msg("Buscando pedidos no iFood…");
+    const d = await api("/api/dono/ifood/pedidos/sincronizar",
+      {method:"POST", body:"{}"});
+    msg(`${d.eventos} evento(s), ${d.processados} processado(s).` +
+        ((d.falhas||[]).length ? " " + d.falhas[0] : ""), "ok");
+    carregarPedidos(); carregarStatus();
+  }catch(e){ msg(e.message, "erro"); }
+}
+async function acaoPedido(orderId, acao){
+  try{
+    const d = await api(`/api/dono/ifood/pedidos/${orderId}/acao`,
+      {method:"POST", body: JSON.stringify({acao})});
+    msg(d.mensagem, "ok"); carregarPedidos();
+  }catch(e){ msg(e.message, "erro"); }
+}
+async function rastreioPedido(orderId){
+  try{
+    const d = await api(`/api/dono/ifood/pedidos/${orderId}/rastreio`);
+    mostrarJson("extra-"+orderId, d.resultado);
+  }catch(e){ msg(e.message, "erro"); }
+}
+async function cancelarPedido(orderId){
+  try{
+    const d = await api(`/api/dono/ifood/pedidos/${orderId}/motivos-cancelamento`);
+    const motivos = Array.isArray(d.motivos) ? d.motivos
+      : (d.motivos.cancellationReasons || d.motivos.reasons || []);
+    const opcoes = motivos.map(m =>
+      `<option value="${esc(m.code ?? m.id ?? "")}">${esc(m.description || m.reason || m.name || m.code || "")}</option>`).join("");
+    $("modal").innerHTML = `<div class="modal-fundo"><div class="modal">
+      <h2>Cancelar pedido no iFood</h2>
+      <label>Motivo</label><select id="motivoCancelamento">${opcoes}</select>
+      <label>Detalhe (opcional)</label><input id="motivoTexto">
+      <div class="linha"><button class="acao" id="modalSim">Pedir cancelamento</button>
+      <button class="secundario" id="modalNao">Voltar</button></div></div></div>`;
+    $("modalNao").onclick = () => $("modal").innerHTML = "";
+    $("modalSim").onclick = async () => {
+      try{
+        const r = await api(`/api/dono/ifood/pedidos/${orderId}/acao`,
+          {method:"POST", body: JSON.stringify({acao:"cancelar",
+            motivo_codigo: $("motivoCancelamento").value,
+            motivo_texto: $("motivoTexto").value})});
+        $("modal").innerHTML = ""; msg(r.mensagem, "ok"); carregarPedidos();
+      }catch(e){ msg(e.message, "erro"); }
+    };
+  }catch(e){ msg(e.message, "erro"); }
+}
+
+// ---- loja ----
+async function carregarLoja(){
+  try{
+    const d = await api("/api/dono/ifood/loja");
+    mostrarJson("resultadoLoja", {loja: d.loja, avisos: d.avisos});
+    if(d.loja.horarios) $("dadosHorarios").value = JSON.stringify(d.loja.horarios, null, 2);
+    if(d.loja.tempo_preparo) $("dadosPreparo").value = JSON.stringify(d.loja.tempo_preparo, null, 2);
+    msg("Consulta da loja concluída.", "ok");
+  }catch(e){ msg(e.message, "erro"); }
+}
+async function criarPausa(){
+  try{
+    const d = await api("/api/dono/ifood/loja/pausa", {method:"POST",
+      body: JSON.stringify({inicio: $("pausaInicio").value,
+        fim: $("pausaFim").value, descricao: $("pausaDescricao").value})});
+    msg(d.mensagem, "ok"); carregarLoja();
+  }catch(e){ msg(e.message, "erro"); }
+}
+async function removerPausa(){
+  try{
+    const d = await api("/api/dono/ifood/loja/pausa/" +
+      encodeURIComponent($("pausaId").value),
+      {method:"DELETE"});
+    msg(d.mensagem, "ok"); carregarLoja();
+  }catch(e){ msg(e.message, "erro"); }
+}
+async function salvarHorarios(){
+  try{
+    await api("/api/dono/ifood/loja/horarios", {method:"PUT",
+      body: JSON.stringify({dados: JSON.parse($("dadosHorarios").value)})});
+    msg("Horários salvos no iFood.", "ok");
+  }catch(e){ msg(e.message, "erro"); }
+}
+async function salvarPreparo(){
+  try{
+    await api("/api/dono/ifood/loja/tempo-preparo", {method:"PUT",
+      body: JSON.stringify({dados: JSON.parse($("dadosPreparo").value)})});
+    msg("Tempo de preparo salvo.", "ok");
+  }catch(e){ msg(e.message, "erro"); }
+}
+async function checkinQr(){
+  try{
+    const r = await fetch("/api/dono/ifood/loja/checkin-qrcode",
+      {method:"POST", headers:{"Content-Type":"application/json"}, body:"{}"});
+    if(!r.ok){ const d = await r.json().catch(()=>({}));
+      throw new Error(d.erro || "Erro " + r.status); }
+    const blob = await r.blob();
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = "checkin-ifood.pdf";
+    a.click(); URL.revokeObjectURL(a.href);
+  }catch(e){ msg(e.message, "erro"); }
+}
+
+// ---- financeiro ----
+async function carregarFinanceiro(){
+  try{
+    const q = new URLSearchParams({tipo: $("tipoFinanceiro").value,
+      inicio: $("finInicio").value, fim: $("finFim").value});
+    const d = await api("/api/dono/ifood/financeiro?" + q);
+    const vendas = d.resultado && d.resultado.sales;
+    $("resumoFinanceiro").innerHTML = Array.isArray(vendas)
+      ? `<p><b>${vendas.length} venda(s)</b> · líquido a repassar:
+         <b>${moeda(vendas.reduce((s,v) =>
+           s + Number((v.billingSummary||{}).saleBalance || 0), 0))}</b></p>`
+      : (d.resultado && d.resultado.balance !== undefined
+         ? `<p>Repasse líquido do período: <b>${moeda(d.resultado.balance)}</b></p>` : "");
+    mostrarJson("resultadoFinanceiro", d.resultado);
+    msg("Consulta financeira concluída.", "ok");
+  }catch(e){ msg(e.message, "erro"); }
+}
+async function pedirConciliacao(){
+  try{
+    const d = await api("/api/dono/ifood/financeiro/conciliacao",
+      {method:"POST", body: JSON.stringify(
+        {competence: $("concCompetencia").value})});
+    mostrarJson("resultadoFinanceiro", d.resultado);
+    const rid = d.resultado && (d.resultado.requestId || d.resultado.id);
+    if(rid) $("concRequestId").value = rid;
+    msg("Arquivo de conciliação pedido.", "ok");
+  }catch(e){ msg(e.message, "erro"); }
+}
+async function consultarConciliacao(){
+  try{
+    const d = await api("/api/dono/ifood/financeiro/conciliacao/" +
+      encodeURIComponent($("concRequestId").value));
+    mostrarJson("resultadoFinanceiro", d.resultado);
+  }catch(e){ msg(e.message, "erro"); }
+}
+
+// ---- avaliações ----
+async function carregarAvaliacoes(){
+  try{
+    const d = await api("/api/dono/ifood/avaliacoes");
+    const lista = Array.isArray(d.avaliacoes) ? d.avaliacoes
+      : (d.avaliacoes.reviews || []);
+    $("resumoAvaliacoes").innerHTML = d.resumo
+      ? `<p>Média <b>${esc(d.resumo.score ?? "-")}</b> ·
+         ${esc(d.resumo.validReviewsCount ?? d.resumo.totalReviewsCount ?? "-")}
+         avaliação(ões)</p>` : "";
+    $("listaAvaliacoes").innerHTML = lista.length ? lista.map(a => `
+      <div class="avaliacao">
+        <p><b>${"★".repeat(Math.round(Number(a.score || a.rating || 0)))}</b>
+           <span class="selo">${esc(a.status || "")}</span></p>
+        <p>${esc(a.comment || a.text || "")}</p>
+        <p class="mini">${esc(a.customerName || (a.customer||{}).name || "")}
+           · ${esc((a.createdAt||"").slice(0,10))}</p>
+        ${(a.replies||[]).map(r => `<p class="mini">Resposta: ${esc(r.text || r.reply || "")}</p>`).join("")}
+        <label>Responder (10 a 300 caracteres)</label>
+        <textarea id="resp-${esc(a.id)}" maxlength="300"></textarea>
+        <div class="linha"><button class="secundario"
+          onclick="responderAvaliacao('${esc(a.id)}')">Enviar resposta</button></div>
+      </div>`).join("") : "<p>Nenhuma avaliação encontrada.</p>";
+  }catch(e){ msg(e.message, "erro"); }
+}
+async function responderAvaliacao(id){
+  try{
+    const d = await api(`/api/dono/ifood/avaliacoes/${id}/responder`,
+      {method:"POST", body: JSON.stringify({texto: $("resp-"+id).value})});
+    msg(d.mensagem, "ok"); carregarAvaliacoes();
+  }catch(e){ msg(e.message, "erro"); }
+}
+
+// ---- promoções / analytics / mais ----
+async function carregarPromocoes(){
+  try{
+    const d = await api("/api/dono/ifood/promocoes");
+    mostrarJson("resultadoPromocoes", d.resultado);
+  }catch(e){ msg(e.message, "erro"); }
+}
+async function criarPromocao(){
+  try{
+    const d = await api("/api/dono/ifood/promocoes", {method:"POST",
+      body: JSON.stringify({dados: JSON.parse($("dadosPromocao").value)})});
+    mostrarJson("resultadoPromocoes", d.resultado);
+    msg("Promoção enviada ao iFood.", "ok");
+  }catch(e){ msg(e.message, "erro"); }
+}
+async function importarPromocoes(){
+  try{
+    const d = await api("/api/dono/ifood/promocoes/importar", {method:"POST",
+      body: JSON.stringify({dados: JSON.parse($("dadosPromocao").value)})});
+    mostrarJson("resultadoPromocoes", d.resultado);
+  }catch(e){ msg(e.message, "erro"); }
+}
+async function carregarAnalytics(){
+  try{
+    const q = new URLSearchParams({inicio: $("anaInicio").value,
+      fim: $("anaFim").value});
+    const d = await api("/api/dono/ifood/analytics?" + q);
+    mostrarJson("resultadoAnalytics", d.resultado);
+    msg(d.aviso || "Analytics consultado.", "ok");
+  }catch(e){ msg(e.message, "erro"); }
+}
+async function entregaAcao(acao){
+  try{
+    const dados = $("dadosShipping").value.trim()
+      ? JSON.parse($("dadosShipping").value) : null;
+    const d = await api("/api/dono/ifood/entrega/acao", {method:"POST",
+      body: JSON.stringify({acao, orderId: $("shipOrderId").value, dados})});
+    mostrarJson("resultadoShipping", d.resultado);
+    msg("Ação de entrega concluída.", "ok");
+  }catch(e){ msg(e.message, "erro"); }
+}
+async function logistica(acao){
+  try{
+    const dados = $("dadosLogistica").value.trim()
+      ? JSON.parse($("dadosLogistica").value) : null;
+    const d = await api(`/api/dono/ifood/logistica/${$("logOrderId").value}/${acao}`,
+      {method: acao === "detalhe" ? "GET" : "POST",
+       body: acao === "detalhe" ? undefined : JSON.stringify({dados})});
+    mostrarJson("resultadoLogistica", d.resultado);
+  }catch(e){ msg(e.message, "erro"); }
+}
+async function picking(acao){
+  try{
+    const dados = $("dadosPicking").value.trim()
+      ? JSON.parse($("dadosPicking").value) : null;
+    const metodo = acao === "modificar" ? "PATCH"
+      : acao === "remover" ? "DELETE" : "POST";
+    const d = await api(`/api/dono/ifood/picking/${$("pickOrderId").value}/${acao}`,
+      {method: metodo, body: metodo === "DELETE" ? undefined
+        : JSON.stringify({dados, uniqueId: $("pickUniqueId").value})});
+    mostrarJson("resultadoMercado", d.resultado);
+    msg("Picking atualizado.", "ok");
+  }catch(e){ msg(e.message, "erro"); }
+}
+async function itemMercado(metodo){
+  try{
+    const d = await api("/api/dono/ifood/item-mercado", {method: metodo,
+      body: JSON.stringify({dados: JSON.parse($("dadosItemMercado").value)})});
+    mostrarJson("resultadoMercado", d.resultado);
+    msg("Itens de mercado enviados.", "ok");
+  }catch(e){ msg(e.message, "erro"); }
+}
+
+(function datasPadrao(){
+  const hoje = new Date(), semana = new Date(Date.now() - 7*864e5);
+  const fmt = d => d.toISOString().slice(0,10);
+  $("finInicio").value = fmt(semana); $("finFim").value = fmt(hoje);
+  $("anaInicio").value = fmt(semana);
+  $("anaFim").value = fmt(new Date(Date.now() - 864e5));
+})();
+carregarStatus();
+setInterval(() => {
+  if(!$("aba-pedidos").classList.contains("oculto")) carregarPedidos();
+}, 30000);
+
+</script>
+<style>body.modo-claro{background:#fff!important;color:#111!important}body.modo-claro .card,body.modo-claro .painel,body.modo-claro section,body.modo-claro header,body.modo-claro footer{background:#fff!important;color:#111!important;border-color:#ddd!important}body.modo-escuro{background:#0c0c0d!important;color:#f5f5f5!important}body.modo-escuro .card,body.modo-escuro .painel,body.modo-escuro section,body.modo-escuro header,body.modo-escuro footer{background:#17181a!important;color:#f5f5f5!important;border-color:#333!important}#btnTema{position:fixed;right:14px;bottom:14px;z-index:9999;border-radius:999px;padding:10px 14px;border:1px solid #888;background:#fff;color:#111;font-weight:700}</style><button id="btnTema" type="button">☀️ White</button><script>(function(){var t=localStorage.getItem("temaCardapio")||"escuro";function ap(){document.body.classList.toggle("modo-claro",t==="claro");document.body.classList.toggle("modo-escuro",t!=="claro");document.getElementById("btnTema").textContent=t==="claro"?"🌙 Dark":"☀️ White";localStorage.setItem("temaCardapio",t)}document.getElementById("btnTema").onclick=function(){t=t==="claro"?"escuro":"claro";ap()};ap()})();</script></body>
+</html>
