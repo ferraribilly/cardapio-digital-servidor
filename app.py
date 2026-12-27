@@ -4447,7 +4447,15 @@ input{width:100%;background:#0a0616;border:1px solid #3a2a5e;color:#fff;border-r
 <div class=planos>
 <div class="plano pix"><h2>⚡ PIX</h2><div class=preco>R$ 250,00</div><ul><li>✔ Ativação sem prazo</li><li>✔ Chave na hora</li><li>✔ Pagamento único</li></ul><button id=bp>COMPRAR AGORA</button></div>
 <div class="plano cartao"><h2>💳 CARTÃO</h2><div class=preco>R$ 350,00</div><ul><li>✔ Em até 12x</li><li>✔ Ativação sem prazo</li><li>✔ Chave na hora</li></ul><button id=bc>COMPRAR AGORA</button></div>
-</div><p id=msg></p></div><script>
+</div><p id=msg></p><div id="portfolio" style="display:flex;gap:14px;align-items:center;background:linear-gradient(90deg,#150a24,#0a0616);border:1.5px solid #7c1d9e;border-radius:22px;padding:16px;margin-top:26px;box-shadow:0 0 22px #7c1d9e55">
+<img id="ghFoto" src="https://github.com/ferraribilly.png" style="width:72px;height:72px;border-radius:50%;border:3px solid #ff2ea6">
+<div style="flex:1;text-align:left">
+<div id="ghNome" style="font-weight:900;font-size:18px">William Henrique</div>
+<div style="color:#b9a8e8;font-size:14px">@ferraribilly · desenvolvedor do sistema</div>
+<div id="ghInfo" style="color:#d8d2ea;font-size:14px;margin-top:4px"></div>
+<a href="https://github.com/ferraribilly" target="_blank" style="color:#22c55e;font-weight:800;font-size:14px">Ver portfólio no GitHub →</a>
+</div></div>
+</div><script>
 let dev=localStorage.getItem("aparelho_id");if(!dev){dev=Math.random().toString(36).slice(2)+Date.now();localStorage.setItem("aparelho_id",dev)}
 const msg=document.getElementById("msg");
 document.getElementById("bf").onclick=async()=>{const r=await(await fetch("/api/ativacao/gratis",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({registro:document.getElementById("reg").value,device_id:dev})})).json();
@@ -4456,6 +4464,11 @@ async function comprar(forma){const r=await(await fetch("/api/ativacao/comprar",
 if(r.ok&&r.link)location.href=r.link;else msg.textContent=r.erro||"Erro."}
 document.getElementById("bp").onclick=()=>comprar("pix");
 document.getElementById("bc").onclick=()=>comprar("cartao");
+fetch("https://api.github.com/users/ferraribilly").then(r=>r.json()).then(u=>{
+if(u.avatar_url)document.getElementById("ghFoto").src=u.avatar_url;
+if(u.name)document.getElementById("ghNome").textContent=u.name;
+document.getElementById("ghInfo").textContent=(u.public_repos||0)+" projetos públicos"+(u.location?" · "+u.location:"")+(u.bio?" · "+u.bio:"");
+}).catch(()=>{});
 </script></body></html>""",mimetype="text/html")
 
 if __name__ == "__main__":
