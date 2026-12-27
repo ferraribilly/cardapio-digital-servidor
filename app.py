@@ -4374,7 +4374,9 @@ def api_ativacao_gratis_cardapio():
 @app.route("/api/ativacao/comprar", methods=["POST"])
 def api_ativacao_comprar_cardapio():
     token=os.environ.get("ACCESS_TOKEN_LOJA","").strip()
-    preco=float(os.environ.get("PRECO_ATIVACAO","250") or 250)
+    dados0=request.get_json(force=True,silent=True) or {}
+    forma=dados0.get("forma") or "pix"
+    preco=float(os.environ.get("PRECO_ATIVACAO_CARTAO" if forma=="cartao" else "PRECO_ATIVACAO","350" if forma=="cartao" else "250") or (350 if forma=="cartao" else 250))
     if not token:
         return jsonify({"ok":False,"erro":"Pagamento ainda não configurado (ACCESS_TOKEN_LOJA)."}),503
     dados=request.get_json(force=True,silent=True) or {}
@@ -4426,21 +4428,34 @@ def ativacao_sucesso_cardapio():
 @app.route("/ativacao")
 def ativacao_cardapio():
     return Response("""<!DOCTYPE html><html lang=pt-BR><head><meta charset=UTF-8>
-<meta name=viewport content="width=device-width,initial-scale=1"><title>Ativação</title></head>
-<body style="font-family:system-ui;background:#0b0d11;color:#fff;padding:24px;max-width:560px;margin:auto">
-<h1>Cardápio Digital</h1>
-<p>Teste grátis de <b>7 dias</b> (uma vez só) ou compre a ativação sem prazo.</p>
-<input id=reg placeholder="Seu WhatsApp" style="width:100%;padding:14px;border-radius:12px">
-<button id=bf style="width:100%;padding:16px;margin-top:12px;border-radius:12px;background:#22c55e;color:#fff;font-weight:800;border:0">🎁 Uso grátis 7 dias</button>
-<button id=bc style="width:100%;padding:16px;margin-top:12px;border-radius:12px;background:#009ee3;color:#fff;font-weight:800;border:0">Comprar ativação (Mercado Pago)</button>
-<p id=msg></p>
-<script>
+<meta name=viewport content="width=device-width,initial-scale=1"><title>Comprar ativação — Cardápio Digital</title>
+<style>*{box-sizing:border-box}body{margin:0;background:#050208;color:#fff;font-family:system-ui;background-image:radial-gradient(600px 300px at 85% -5%,#7c1d9e55,transparent),radial-gradient(500px 260px at 0% 30%,#1d3a9e44,transparent)}
+.wrap{max-width:760px;margin:0 auto;padding:34px 18px 44px}.topo h1{font-size:38px;line-height:1.05;margin:0;text-transform:uppercase}.rosa{color:#ff2ea6}.laranja{color:#ff7a1a}
+.topo p{color:#cfc7e8;line-height:1.55}.planos{display:flex;gap:18px;margin-top:22px;overflow-x:auto;scroll-snap-type:x mandatory;padding:20px 4px 22px}
+.plano{flex:0 0 86%;scroll-snap-align:center;background:#101014;border-radius:18px;padding:22px;border:1.5px solid}
+.pix{border-color:#00e5a0;box-shadow:0 0 22px #00e5a055}.cartao{border-color:#ff7a1a;box-shadow:0 0 22px #ff7a1a55}
+.plano h2{margin:0;letter-spacing:2px}.preco{font-size:44px;font-weight:900;margin:12px 0}.pix .preco{color:#00e5a0}.cartao .preco{color:#ff7a1a}
+ul{line-height:1.9;color:#e6e1f5;padding-left:20px}button{width:100%;padding:17px;border:0;border-radius:14px;font-size:17px;font-weight:900;cursor:pointer}
+.pix button{background:#00e5a0;color:#04150a}.cartao button{background:#ff7a1a;color:#1a0d00}
+.gratis{width:100%;background:#22c55e;color:#04150a;margin:18px 0;box-shadow:0 0 18px #22c55e66}
+input{width:100%;background:#0a0616;border:1px solid #3a2a5e;color:#fff;border-radius:12px;padding:15px;font-size:16px}
+#msg{color:#ffb3b3;line-height:1.5}</style></head><body><div class=wrap>
+<div class=topo><h1>Cardápio <span class=rosa>Digital</span><br><span class=laranja>completo</span></h1>
+<p>Teste <b>7 dias grátis</b> ou compre a ativação sem prazo, chave na hora.</p></div>
+<input id=reg placeholder="Seu WhatsApp">
+<button class=gratis id=bf>🎁 Uso grátis 7 dias</button>
+<div class=planos>
+<div class="plano pix"><h2>⚡ PIX</h2><div class=preco>R$ 250,00</div><ul><li>✔ Ativação sem prazo</li><li>✔ Chave na hora</li><li>✔ Pagamento único</li></ul><button id=bp>COMPRAR AGORA</button></div>
+<div class="plano cartao"><h2>💳 CARTÃO</h2><div class=preco>R$ 350,00</div><ul><li>✔ Em até 12x</li><li>✔ Ativação sem prazo</li><li>✔ Chave na hora</li></ul><button id=bc>COMPRAR AGORA</button></div>
+</div><p id=msg></p></div><script>
 let dev=localStorage.getItem("aparelho_id");if(!dev){dev=Math.random().toString(36).slice(2)+Date.now();localStorage.setItem("aparelho_id",dev)}
 const msg=document.getElementById("msg");
 document.getElementById("bf").onclick=async()=>{const r=await(await fetch("/api/ativacao/gratis",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({registro:document.getElementById("reg").value,device_id:dev})})).json();
 msg.textContent=r.ok?("Teste ativado por 7 dias! Chave: "+r.chave):(r.erro||"Erro.")};
-document.getElementById("bc").onclick=async()=>{const r=await(await fetch("/api/ativacao/comprar",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"})).json();
-if(r.ok&&r.link)location.href=r.link;else msg.textContent=r.erro||"Erro."};
+async function comprar(forma){const r=await(await fetch("/api/ativacao/comprar",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({forma:forma})})).json();
+if(r.ok&&r.link)location.href=r.link;else msg.textContent=r.erro||"Erro."}
+document.getElementById("bp").onclick=()=>comprar("pix");
+document.getElementById("bc").onclick=()=>comprar("cartao");
 </script></body></html>""",mimetype="text/html")
 
 if __name__ == "__main__":
